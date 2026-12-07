@@ -2,7 +2,7 @@
 
 A read-only **Model Context Protocol (MCP)** server for PostgreSQL built with Python, **FastMCP**, **SQLAlchemy**, and **sqlglot**.
 
-When an AI client connects and attempts to inspect or query a database, the server **automatically prompts the user for PostgreSQL credentials** (via MCP elicitation, with a `connect_database` tool fallback), connects in memory for the active session, and strictly enforces **read-only execution** across every query.
+When an AI client connects and attempts to inspect or query a database, the server **automatically prompts the user for PostgreSQL credentials** (via MCP elicitation, with a `connect_database` tool fallback), stores the session connection encrypted in a **built-in PostgreSQL session database**, and strictly enforces **read-only execution** across every query.
 
 ---
 
@@ -11,8 +11,9 @@ When an AI client connects and attempts to inspect or query a database, the serv
 - **Automatic Credential Prompting (`ctx.elicit` + Fallback):**
   - If no database is connected for the session, any read tool automatically triggers an interactive MCP elicitation form asking the user for PostgreSQL credentials—keeping passwords out of the LLM's chat context on elicitation-capable clients.
   - Clients without elicitation support receive a clear instruction to collect credentials and call `connect_database`.
-- **Ephemeral, Session-Scoped Connections:**
-  - Credentials and SQLAlchemy engines live **strictly in memory** inside `SessionConnectionStore`—never written to disk, never logged, and never returned by any MCP tool.
+- **Built-In PostgreSQL Session Store (`mcp_sessions`):**
+  - Active session connections are persisted in `session-db` (`mcp_sessions` table) with target passwords encrypted at rest via Fernet (`SESSION_ENCRYPTION_SECRET`), while active SQLAlchemy engines are cached in memory for low latency and hydrated automatically across server restarts.
+  - Requires strict explicit configuration in `.env` (`SESSION_DATABASE_URL` and `SESSION_ENCRYPTION_SECRET`, failing closed when missing).
 - **Defense-in-Depth Read-Only Enforcement:**
   1. **AST SQL Validation (`sqlglot`):** Parses SQL using the PostgreSQL dialect and blocks multiple statements, DML/DDL (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `TRUNCATE`, `GRANT`), data-modifying CTEs (`WITH ... DELETE ... RETURNING`), `SELECT ... INTO`, `FOR UPDATE` locks, `COPY`, and `SET`.
   2. **PostgreSQL Engine Enforcement:** Runs every introspection call and query inside `SET TRANSACTION READ ONLY`.
@@ -30,28 +31,36 @@ SECURE_DATABASE/
 ├── .env.example
 ├── Dockerfile
 ├── docker-compose.yml
+├── migrations/
+│   └── 001_create_session_tables.sql  # Built-in mcp_sessions DDL
+├── docker/
+│   └── target-init/
+│       └── 001_seed_target_database.sql # Idempotent sample shop schema + ai_readonly role
+├── scripts/
+│   └── smoke_check.py                 # Fast end-to-end live check against Docker DBs
 ├── docs/
-│   ├── ARCHITECTURE.md          # Component design, request flows, and Mermaid diagrams
-│   ├── SECURITY.md              # 4-layer read-only defense, threat model, and interview Q&A
-│   └── DEMO_GUIDE.md            # Live demo setup with PostgreSQL + read-only user
+│   ├── ARCHITECTURE.md
+│   ├── SECURITY.md
+│   └── DEMO_GUIDE.md
 ├── src/
 │   └── secure_database/
 │       ├── __init__.py
-│       ├── __main__.py          # `python -m secure_database` entrypoint
-│       ├── config.py            # Environment settings (`Settings`)
-│       ├── server.py            # FastMCP server (stdio + Streamable HTTP + `/health`)
+│       ├── __main__.py
+│       ├── config.py
+│       ├── server.py
 │       ├── database/
-│       │   ├── engine.py        # `DatabaseCredentials` (SecretStr), engine factory, ping
-│       │   └── introspection.py # Read-only schema helpers (`list_tables`, `describe_table`, `get_relationships`)
+│       │   ├── engine.py
+│       │   └── introspection.py
 │       ├── mcp/
-│       │   ├── credentials.py   # Session resolution & automatic `ctx.elicit` credential flow
-│       │   └── tools.py         # All 7 MCP tools exposed to AI clients
+│       │   ├── credentials.py
+│       │   └── tools.py
 │       ├── security/
-│       │   ├── sql_validator.py # Layer 1: `sqlglot` AST read-only validator
-│       │   └── guardrails.py    # Layer 2 & 3: read-only tx, timeout, row & byte caps
+│       │   ├── sql_validator.py
+│       │   └── guardrails.py
 │       └── session/
-│           └── connection_store.py # Thread-safe in-memory per-session engine store
+│           └── connection_store.py
 └── tests/
+    ├── test_config.py
     ├── test_connection_store.py
     ├── test_guardrails.py
     ├── test_introspection.py
@@ -61,65 +70,70 @@ SECURE_DATABASE/
 
 ---
 
-## Quick Start
+## Fast Phase 1 Setup (Docker + Outside Test DB)
 
-### 1. Create a virtual environment and install
+### 1. Configure `.env` (strict required config)
 
-```bash
-python -m venv .venv
-# Windows PowerShell:
-.venv\Scripts\Activate.ps1
-# macOS / Linux:
-# source .venv/bin/activate
-
-pip install -e ".[dev]"
+```powershell
+Copy-Item .env.example .env
 ```
 
-### 2. Configure optional environment settings
+Set `SESSION_DB_PASSWORD`, `SESSION_DATABASE_URL`, and a 32+ character `SESSION_ENCRYPTION_SECRET` (generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`). The server fails closed if either `SESSION_DATABASE_URL` or `SESSION_ENCRYPTION_SECRET` is missing.
 
-```bash
-cp .env.example .env
+### 2. Start the outside testing database (`demo-postgres` on port `5432`)
+
+```powershell
+docker start demo-postgres
+Get-Content docker\target-init\001_seed_target_database.sql | docker exec -i demo-postgres psql -U postgres -d shop -v ON_ERROR_STOP=1
 ```
 
-All defaults work out of the box for local development (`MCP_TRANSPORT=stdio`, `MAX_QUERY_ROWS=500`, `QUERY_TIMEOUT_SECONDS=5`, `MAX_RESULT_SIZE_MB=5`).
+### 3. Start the built-in session DB (`15433`) + MCP server (`8002`)
 
-### 3. Run the MCP server
-
-**Stdio mode (for Claude Desktop, Cursor, Antigravity, MCP Inspector):**
-
-```bash
-secure-database --transport stdio
-# or:
-python -m secure_database --transport stdio
+```powershell
+docker compose up --build -d
+docker compose ps
 ```
 
-**Streamable HTTP mode (exposes `/mcp` and `GET /health`):**
+- `session-db`: Built-in PostgreSQL storing encrypted MCP session rows on `127.0.0.1:15433`.
+- `secure-database`: Streamable HTTP MCP server on `http://127.0.0.1:8002/mcp` (mapped to host `8002` to avoid port `8000` conflicts), with `/health` and `/ready`.
 
-```bash
-secure-database --transport http --host 127.0.0.1 --port 8000
+### 4. Fast Live Smoke Check & MCP Inspector
+
+```powershell
+.venv\Scripts\python.exe scripts\smoke_check.py
 ```
 
-**Docker:**
+For interactive testing with **MCP Inspector**:
 
-```bash
-docker compose up --build
+```powershell
+npx @modelcontextprotocol/inspector
 ```
+
+Connect using **Streamable HTTP** to `http://127.0.0.1:8002/mcp` and connect to the outside `demo-postgres` container using:
+- `host`: `host.docker.internal` (when MCP server runs in Docker; use `localhost` when running MCP via host `.venv` stdio)
+- `port`: `5432`
+- `database_name`: `shop`
+- `username`: `ai_readonly`
+- `password`: `readonly_pass`
+- `ssl_mode`: `disable`
 
 ---
 
-## MCP Client Configuration Example
+## Local Python Development (Stdio / Tests)
 
-Add this entry to an MCP client config (such as Claude Desktop or Cursor):
+```powershell
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
 
-```json
-{
-  "mcpServers": {
-    "secure-database": {
-      "command": "C:/path/to/SECURE_DATABASE/.venv/Scripts/python.exe",
-      "args": ["-m", "secure_database", "--transport", "stdio"]
-    }
-  }
-}
+pytest -v
+ruff check src tests scripts
+```
+
+Stdio launch (with `session-db` running on `127.0.0.1:15433`):
+
+```powershell
+secure-database --transport stdio
 ```
 
 ---
@@ -130,25 +144,8 @@ Add this entry to an MCP client config (such as Claude Desktop or Cursor):
 | :--- | :--- | :--- |
 | `connect_database` | Fallback connection tool if client lacks MCP elicitation | No |
 | `connection_status` | Shows safe metadata (`host`, `port`, `database_name`, `username`, `ssl_mode`) | No |
-| `disconnect_database` | Closes the session engine and clears credentials from memory | No |
+| `disconnect_database` | Closes the session engine and clears session row from `mcp_sessions` | No |
 | `list_tables_tool` | Lists base tables in the target schema (auto-prompts if disconnected) | No |
 | `describe_table_tool` | Returns columns, types, PKs, and FKs for a table (auto-prompts if disconnected) | No |
 | `get_relationships_tool` | Returns foreign-key relationships across the schema (auto-prompts if disconnected) | No |
 | `execute_read_query` | Validates and runs a single `SELECT` query with row/time/size caps | No |
-
----
-
-## Testing & Linting
-
-```bash
-pytest -v
-ruff check src tests
-```
-
----
-
-## Detailed Documentation
-
-- [Architecture & Request Flows](docs/ARCHITECTURE.md)
-- [Security Model & Interview Q&A](docs/SECURITY.md)
-- [Live Demo Setup Guide](docs/DEMO_GUIDE.md)

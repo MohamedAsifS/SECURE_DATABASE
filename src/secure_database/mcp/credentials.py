@@ -71,7 +71,10 @@ async def ensure_session_engine(
 ) -> Engine:
     """Return the active DB engine for the session, or elicit credentials automatically."""
     session_key = resolve_session_key(ctx)
-    engine = store.get_engine(session_key)
+    try:
+        engine = store.get_engine(session_key)
+    except ConnectionError as error:
+        raise ToolError(str(error)) from error
     if engine is not None:
         return engine
 

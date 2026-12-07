@@ -5,6 +5,16 @@ from secure_database.config import Settings
 from secure_database.security.guardrails import ReadOnlyQueryExecutor
 
 
+def _make_settings(**overrides) -> Settings:
+    defaults = {
+        "_env_file": None,
+        "session_database_url": "postgresql+psycopg://u:p@localhost:15433/mcp_sessions",
+        "session_encryption_secret": "unit-test-encryption-secret-at-least-32-chars",
+    }
+    defaults.update(overrides)
+    return Settings(**defaults)
+
+
 class _FakeResult:
     def __init__(self, columns: list[str], batches: list[list[tuple]]):
         self._columns = columns
@@ -52,7 +62,7 @@ class _FakeEngine:
 def test_executor_enforces_read_only_transaction_and_timeout():
     conn = _FakeConnection(_FakeResult(["id"], [[(1,), (2,)]]))
     executor = ReadOnlyQueryExecutor(
-        Settings(max_query_rows=10, query_timeout_seconds=4, max_result_size_mb=5)
+        _make_settings(max_query_rows=10, query_timeout_seconds=4, max_result_size_mb=5)
     )
 
     result = executor.execute(_FakeEngine(conn), "SELECT id FROM users")
@@ -68,7 +78,7 @@ def test_executor_enforces_read_only_transaction_and_timeout():
 def test_executor_detects_row_truncation():
     conn = _FakeConnection(_FakeResult(["id"], [[(1,), (2,), (3,)]]))
     executor = ReadOnlyQueryExecutor(
-        Settings(max_query_rows=2, query_timeout_seconds=5, max_result_size_mb=5)
+        _make_settings(max_query_rows=2, query_timeout_seconds=5, max_result_size_mb=5)
     )
 
     result = executor.execute(_FakeEngine(conn), "SELECT id FROM users")
@@ -81,7 +91,7 @@ def test_executor_detects_row_truncation():
 def test_executor_enforces_result_size_limit():
     conn = _FakeConnection(_FakeResult(["payload"], [[("x" * 1_500_000,)]]))
     executor = ReadOnlyQueryExecutor(
-        Settings(max_query_rows=50, query_timeout_seconds=5, max_result_size_mb=1)
+        _make_settings(max_query_rows=50, query_timeout_seconds=5, max_result_size_mb=1)
     )
 
     with pytest.raises(ValueError, match="Result set exceeds 1 MB limit"):
@@ -90,7 +100,7 @@ def test_executor_enforces_result_size_limit():
 
 def test_executor_sanitizes_sqlalchemy_errors():
     conn = _FakeConnection(raise_on_query=True)
-    executor = ReadOnlyQueryExecutor(Settings())
+    executor = ReadOnlyQueryExecutor(_make_settings())
 
     with pytest.raises(ValueError, match="Read-only query execution failed") as exc_info:
         executor.execute(_FakeEngine(conn), "SELECT 1")

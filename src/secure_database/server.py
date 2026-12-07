@@ -7,6 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastmcp import FastMCP
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
@@ -23,7 +24,10 @@ SERVER_INSTRUCTIONS = (
 )
 
 
-def create_server(settings: Settings | None = None) -> tuple[FastMCP, SessionConnectionStore]:
+def create_server(
+    settings: Settings | None = None,
+    store: SessionConnectionStore | None = None,
+) -> tuple[FastMCP, SessionConnectionStore]:
     """Build and configure the FastMCP server, session store, and read-only tools."""
     resolved_settings = settings or get_settings()
     logging.basicConfig(
@@ -31,15 +35,22 @@ def create_server(settings: Settings | None = None) -> tuple[FastMCP, SessionCon
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
 
-    store = SessionConnectionStore(connect_timeout=resolved_settings.query_timeout_seconds)
+    resolved_store = store or SessionConnectionStore(
+        session_database_url=resolved_settings.session_database_url,
+        encryption_secret=resolved_settings.session_encryption_secret,
+        connect_timeout=resolved_settings.query_timeout_seconds,
+    )
     executor = ReadOnlyQueryExecutor(settings=resolved_settings)
 
     @asynccontextmanager
     async def server_lifespan(_server: FastMCP):
+        # Step 1: Ensure built-in session PostgreSQL schema is ready before accepting requests.
+        # Why: Fail closed on startup when session storage is unavailable.
+        resolved_store.ensure_schema()
         try:
             yield
         finally:
-            store.close_all()
+            resolved_store.close_all()
 
     mcp = FastMCP(
         name="Secure Database MCP",
@@ -51,12 +62,25 @@ def create_server(settings: Settings | None = None) -> tuple[FastMCP, SessionCon
     async def health(_request: Request) -> JSONResponse:
         return JSONResponse({"status": "ok", "mode": "read_only"})
 
-    register_tools(mcp, store=store, executor=executor, settings=resolved_settings)
-    return mcp, store
+    @mcp.custom_route("/ready", methods=["GET"])
+    async def ready(_request: Request) -> JSONResponse:
+        try:
+            resolved_store.ping_session_db()
+        except SQLAlchemyError:
+            return JSONResponse(
+                {"status": "unavailable", "detail": "Session database is unavailable"},
+                status_code=503,
+            )
+        return JSONResponse({"status": "ready", "mode": "read_only"})
+
+    register_tools(mcp, store=resolved_store, executor=executor, settings=resolved_settings)
+    return mcp, resolved_store
 
 
-mcp, _session_store = create_server()
-http_app = mcp.http_app(path="/mcp")
+def create_http_app(settings: Settings | None = None):
+    """ASGI factory returning the Streamable HTTP FastMCP app."""
+    mcp, _store = create_server(settings=settings)
+    return mcp.http_app(path="/mcp")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -73,6 +97,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--port", type=int, default=settings.mcp_port, help="HTTP bind port.")
     args = parser.parse_args(argv)
 
+    mcp, _store = create_server(settings=settings)
     if args.transport == "http":
         mcp.run(transport="http", host=args.host, port=args.port)
     else:

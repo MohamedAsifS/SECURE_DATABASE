@@ -24,6 +24,7 @@ def list_tables(engine: Engine, schema: str = "public") -> list[str]:
 
 def describe_table(engine: Engine, table_name: str, schema: str = "public") -> dict:
     """Return columns, primary keys, and foreign keys for a single table."""
+    # Use pg_catalog for PK/FK metadata so least-privilege SELECT-only roles can inspect them.
     columns_query = text(
         """
         SELECT
@@ -32,14 +33,16 @@ def describe_table(engine: Engine, table_name: str, schema: str = "public") -> d
             c.is_nullable,
             EXISTS (
                 SELECT 1
-                FROM information_schema.table_constraints tc
-                JOIN information_schema.key_column_usage kcu
-                    ON tc.constraint_name = kcu.constraint_name
-                   AND tc.table_schema = kcu.table_schema
-                WHERE tc.table_schema = c.table_schema
-                  AND tc.table_name = c.table_name
-                  AND tc.constraint_type = 'PRIMARY KEY'
-                  AND kcu.column_name = c.column_name
+                FROM pg_constraint con
+                JOIN pg_class cls ON cls.oid = con.conrelid
+                JOIN pg_namespace nsp ON nsp.oid = cls.relnamespace
+                JOIN pg_attribute att
+                  ON att.attrelid = cls.oid
+                 AND att.attnum = ANY(con.conkey)
+                WHERE con.contype = 'p'
+                  AND nsp.nspname = c.table_schema
+                  AND cls.relname = c.table_name
+                  AND att.attname = c.column_name
             ) AS is_primary_key
         FROM information_schema.columns c
         WHERE c.table_schema = :schema_name AND c.table_name = :table_name
@@ -50,20 +53,22 @@ def describe_table(engine: Engine, table_name: str, schema: str = "public") -> d
     fk_query = text(
         """
         SELECT
-            kcu.column_name,
-            ccu.table_name AS foreign_table,
-            ccu.column_name AS foreign_column
-        FROM information_schema.table_constraints tc
-        JOIN information_schema.key_column_usage kcu
-          ON tc.constraint_name = kcu.constraint_name
-         AND tc.table_schema = kcu.table_schema
-        JOIN information_schema.constraint_column_usage ccu
-          ON ccu.constraint_name = tc.constraint_name
-         AND ccu.table_schema = tc.table_schema
-        WHERE tc.constraint_type = 'FOREIGN KEY'
-          AND tc.table_schema = :schema_name
-          AND tc.table_name = :table_name
-        ORDER BY kcu.column_name
+            att.attname AS column_name,
+            fcls.relname AS foreign_table,
+            fatt.attname AS foreign_column
+        FROM pg_constraint con
+        JOIN pg_class cls ON cls.oid = con.conrelid
+        JOIN pg_namespace nsp ON nsp.oid = cls.relnamespace
+        JOIN unnest(con.conkey, con.confkey)
+             WITH ORDINALITY AS cols(con_attnum, conf_attnum, ord)
+          ON TRUE
+        JOIN pg_attribute att ON att.attrelid = cls.oid AND att.attnum = cols.con_attnum
+        JOIN pg_class fcls ON fcls.oid = con.confrelid
+        JOIN pg_attribute fatt ON fatt.attrelid = fcls.oid AND fatt.attnum = cols.conf_attnum
+        WHERE con.contype = 'f'
+          AND nsp.nspname = :schema_name
+          AND cls.relname = :table_name
+        ORDER BY att.attname
         """
     )
 
@@ -86,19 +91,21 @@ def get_relationships(engine: Engine, schema: str = "public") -> list[dict]:
     query = text(
         """
         SELECT
-            tc.table_name AS source_table,
-            kcu.column_name AS source_column,
-            ccu.table_name AS target_table,
-            ccu.column_name AS target_column
-        FROM information_schema.table_constraints tc
-        JOIN information_schema.key_column_usage kcu
-          ON tc.constraint_name = kcu.constraint_name
-         AND tc.table_schema = kcu.table_schema
-        JOIN information_schema.constraint_column_usage ccu
-          ON ccu.constraint_name = tc.constraint_name
-         AND ccu.table_schema = tc.table_schema
-        WHERE tc.constraint_type = 'FOREIGN KEY'
-          AND tc.table_schema = :schema_name
+            cls.relname AS source_table,
+            att.attname AS source_column,
+            fcls.relname AS target_table,
+            fatt.attname AS target_column
+        FROM pg_constraint con
+        JOIN pg_class cls ON cls.oid = con.conrelid
+        JOIN pg_namespace nsp ON nsp.oid = cls.relnamespace
+        JOIN unnest(con.conkey, con.confkey)
+             WITH ORDINALITY AS cols(con_attnum, conf_attnum, ord)
+          ON TRUE
+        JOIN pg_attribute att ON att.attrelid = cls.oid AND att.attnum = cols.con_attnum
+        JOIN pg_class fcls ON fcls.oid = con.confrelid
+        JOIN pg_attribute fatt ON fatt.attrelid = fcls.oid AND fatt.attnum = cols.conf_attnum
+        WHERE con.contype = 'f'
+          AND nsp.nspname = :schema_name
         ORDER BY source_table, source_column
         """
     )

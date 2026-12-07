@@ -1,16 +1,39 @@
 import pytest
 from fastmcp import Client
 from fastmcp.exceptions import ToolError
+from sqlalchemy import create_engine
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.pool import StaticPool
 from starlette.testclient import TestClient
 
 from secure_database.config import Settings
 from secure_database.security.guardrails import QueryResult
 from secure_database.server import create_server
+from secure_database.session.connection_store import SessionConnectionStore
 
 
 class _DummyEngine:
     def dispose(self):
         return None
+
+
+def _build_test_server():
+    secret = "unit-test-encryption-secret-at-least-32-chars"
+    settings = Settings(
+        _env_file=None,
+        session_database_url="postgresql+psycopg://u:p@localhost:15433/mcp_sessions",
+        session_encryption_secret=secret,
+    )
+    session_engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    store = SessionConnectionStore(
+        encryption_secret=secret,
+        session_engine=session_engine,
+    )
+    return create_server(settings, store=store)
 
 
 def _patch_database_layer(monkeypatch):
@@ -50,7 +73,7 @@ def _patch_database_layer(monkeypatch):
 
 async def test_mcp_auto_elicits_credentials_on_first_read_tool(monkeypatch):
     _patch_database_layer(monkeypatch)
-    mcp, store = create_server(Settings())
+    mcp, store = _build_test_server()
     elicit_calls = 0
 
     async def elicitation_handler(_message, response_type, _params, _ctx):
@@ -82,7 +105,7 @@ async def test_mcp_auto_elicits_credentials_on_first_read_tool(monkeypatch):
 
 async def test_mcp_declined_elicitation_blocks_access(monkeypatch):
     _patch_database_layer(monkeypatch)
-    mcp, store = create_server(Settings())
+    mcp, store = _build_test_server()
 
     async def decline_handler(_message, _response_type, _params, _ctx):
         from mcp.types import ElicitResult
@@ -101,7 +124,7 @@ async def test_mcp_declined_elicitation_blocks_access(monkeypatch):
 
 async def test_mcp_connect_fallback_and_read_only_query_lifecycle(monkeypatch):
     _patch_database_layer(monkeypatch)
-    mcp, store = create_server(Settings())
+    mcp, store = _build_test_server()
 
     monkeypatch.setattr(
         "secure_database.security.guardrails.ReadOnlyQueryExecutor.execute",
@@ -154,12 +177,24 @@ async def test_mcp_connect_fallback_and_read_only_query_lifecycle(monkeypatch):
     store.close_all()
 
 
-def test_http_health_route():
-    mcp, store = create_server(Settings())
+def test_http_health_and_ready_routes(monkeypatch):
+    mcp, store = _build_test_server()
     http_app = mcp.http_app(path="/mcp")
     client = TestClient(http_app)
 
-    response = client.get("/health")
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok", "mode": "read_only"}
+    health_resp = client.get("/health")
+    assert health_resp.status_code == 200
+    assert health_resp.json() == {"status": "ok", "mode": "read_only"}
+
+    ready_resp = client.get("/ready")
+    assert ready_resp.status_code == 200
+    assert ready_resp.json() == {"status": "ready", "mode": "read_only"}
+
+    def _fail_ping():
+        raise OperationalError("SELECT 1", {}, Exception("db down"))
+
+    monkeypatch.setattr(store, "ping_session_db", _fail_ping)
+    unready_resp = client.get("/ready")
+    assert unready_resp.status_code == 503
+    assert unready_resp.json()["status"] == "unavailable"
     store.close_all()
