@@ -9,6 +9,7 @@ from cryptography.fernet import Fernet
 from sqlalchemy import create_engine, text
 
 from app.services.database import (
+    LOOPBACK_NAMES,
     DatabaseCredentials,
     build_postgres_engine,
     verify_read_only_connection,
@@ -45,12 +46,14 @@ class ConnectionStore:
             ).scalar_one()
 
     def connect(self, user_id, credentials):
-        engine = build_postgres_engine(credentials, self.settings.query_timeout_seconds)
+        engine = self._target_engine(credentials)
         try:
             verify_read_only_connection(engine)
         finally:
             engine.dispose()
         payload = credentials.model_dump()
+        if self.settings.local_postgres_enabled and credentials.host.lower() in LOOPBACK_NAMES:
+            payload["ssl_mode"] = "disable"
         payload["password"] = credentials.password.get_secret_value()
         encrypted = self.cipher.encrypt(json.dumps(payload).encode()).decode()
         with self.db.begin() as conn:
@@ -63,7 +66,7 @@ class ConnectionStore:
                 updated_at=now()"""),
                 {"user_id": user_id, "encrypted": encrypted},
             )
-        return credentials.safe_metadata()
+        return {**credentials.safe_metadata(), "ssl_mode": payload["ssl_mode"]}
 
     def load(self, user_id):
         with self.db.connect() as conn:
@@ -91,11 +94,18 @@ class ConnectionStore:
         credentials = self.load(user_id)
         if credentials is None:
             raise ValueError("No database connected. Use connect_database to open database setup.")
-        engine = build_postgres_engine(credentials, self.settings.query_timeout_seconds)
+        engine = self._target_engine(credentials)
         try:
             yield engine
         finally:
             engine.dispose()
+
+    def _target_engine(self, credentials):
+        return build_postgres_engine(
+            credentials,
+            self.settings.query_timeout_seconds,
+            allow_local=self.settings.local_postgres_enabled,
+        )
 
     def disconnect(self, user_id):
         with self.db.begin() as conn:

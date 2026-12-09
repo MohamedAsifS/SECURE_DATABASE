@@ -182,7 +182,7 @@ def test_encrypted_storage_restart_and_disconnect(monkeypatch, settings):
     disposed = []
     monkeypatch.setattr(
         "app.services.connections.build_postgres_engine",
-        lambda *a: SimpleNamespace(dispose=lambda: disposed.append(True)),
+        lambda *a, **kw: SimpleNamespace(dispose=lambda: disposed.append(True)),
     )
     monkeypatch.setattr("app.services.connections.verify_read_only_connection", lambda e: None)
     first = ConnectionStore(settings)
@@ -303,6 +303,7 @@ def test_browser_routes_keep_public_configuration_and_assets(hosted):
     assert client.get("/config").json() == {
         "url": "https://test.supabase.co",
         "key": "test-public-key",
+        "local_postgres_enabled": False,
     }
     for path in ("/", "/connect", "/oauth/consent"):
         response = client.get(path)
@@ -368,3 +369,29 @@ def test_unverified_accounts_cannot_access_connections_or_mcp(hosted, token):
     )
     assert response.status_code == 401
     assert store.records == {}
+
+
+@pytest.mark.parametrize("host", ["localhost", "127.0.0.1"])
+def test_local_demo_pins_loopback_and_chooses_tls_automatically(monkeypatch, host):
+    def unexpected_dns(*args, **kwargs):
+        pytest.fail("Loopback must not depend on name resolution")
+
+    def capture(url, **kwargs):
+        assert url.query["sslmode"] == "disable"
+        assert kwargs["connect_args"]["hostaddr"] == "127.0.0.1"
+
+    monkeypatch.setattr("socket.getaddrinfo", unexpected_dns)
+    monkeypatch.setattr("app.services.database.create_engine", capture)
+    build_postgres_engine(
+        DatabaseCredentials(**(credentials() | {"host": host, "ssl_mode": "verify-full"})),
+        allow_local=True,
+    )
+
+
+def test_local_demo_keeps_tls_required_for_public_hosts(settings):
+    assert not settings.model_copy(update={"local_postgres_demo": True}).local_postgres_enabled
+    with pytest.raises(ValueError, match="TLS is required"):
+        build_postgres_engine(
+            DatabaseCredentials(**(credentials() | {"ssl_mode": "disable"})),
+            allow_local=True,
+        )

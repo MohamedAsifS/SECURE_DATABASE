@@ -17,6 +17,7 @@ async def public_config(services: Services):
     return {
         "url": str(services.settings.supabase_project_url).rstrip("/"),
         "key": services.settings.supabase_publishable_key,
+        "local_postgres_enabled": services.settings.local_postgres_enabled,
     }
 
 

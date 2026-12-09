@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     migration_database_url: SecretStr
     session_database_url: SecretStr
     session_encryption_secret: SecretStr = Field(min_length=32)
+    local_postgres_demo: bool = False
+
+    @property
+    def local_postgres_enabled(self) -> bool:
+        return self.local_postgres_demo and self.base_url.host in ("localhost", "127.0.0.1")
 
     @field_validator("supabase_project_url")
     @classmethod

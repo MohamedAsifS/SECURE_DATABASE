@@ -107,7 +107,11 @@ Add `https://YOUR_DOMAIN/mcp` to an MCP client with remote Streamable HTTP and O
 Sign in, or create an account and verify the code sent to your email. The consent page
 opens in the same tab after verification. Review the client and approve or deny access. Call `connect_database` and open the returned URL to save
 your database credentials in the browser. Use a dedicated SELECT-only PostgreSQL role.
-Only public database hosts with TLS are accepted. One connection belongs to each user
+Hosted connections require a public PostgreSQL host and TLS. For a local Docker demo,
+set `LOCAL_POSTGRES_DEMO=true` with a loopback `BASE_URL`, bind Uvicorn to
+`127.0.0.1`, and enter `localhost` or `127.0.0.1` as the database host. The app
+automatically uses IPv4 loopback without TLS for these demo connections.
+One connection belongs to each user
 and is shared across their clients. Replacing/removing it affects subsequent tool calls;
 already-running queries finish within their configured timeout.
 

@@ -116,18 +116,19 @@
         </div>
         <form id="connection-form" hidden>
           <div class="host-row">
-            <label>Public hostname <input name="host" maxlength="255" autocapitalize="none" spellcheck="false" required></label>
+            <label>Hostname <input name="host" maxlength="255" autocapitalize="none" spellcheck="false" required></label>
             <label>Port <input name="port" type="number" min="1" max="65535" step="1" value="5432" required></label>
           </div>
           <label>Database name <input name="database_name" maxlength="255" required></label>
           <label>Read-only username <input name="username" maxlength="255" required></label>
           <label>Database password <input name="password" type="password" autocomplete="off" maxlength="1024" required></label>
-          <label>TLS
+          <label id="connection-tls">TLS
             <select name="ssl_mode">
               <option value="require">Require encryption</option>
               <option value="verify-full">Verify certificate and hostname</option>
             </select>
           </label>
+          <p class="description" id="local-tls-note" hidden>Local demo uses a loopback connection without TLS.</p>
           <div class="actions">
             <button class="primary" id="save-connection" type="submit">Save connection</button>
             <button id="cancel-edit" type="button" hidden>Cancel</button>

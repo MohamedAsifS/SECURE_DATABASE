@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import ipaddress
+import socket
 from typing import Literal
 
 from pydantic import BaseModel, Field, SecretStr
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, Engine
 from sqlalchemy.exc import SQLAlchemyError
+
+LOOPBACK_NAMES = {"localhost", "127.0.0.1"}
 
 
 class DatabaseCredentials(BaseModel):
@@ -22,7 +26,7 @@ class DatabaseCredentials(BaseModel):
     database_name: str = Field(min_length=1, max_length=255)
     username: str = Field(min_length=1, max_length=255)
     password: SecretStr = Field(min_length=1, max_length=1024)
-    ssl_mode: Literal["require", "verify-full"] = "require"
+    ssl_mode: Literal["require", "verify-full", "disable"] = "require"
 
     def safe_metadata(self) -> dict[str, str | int]:
         """Return connection details safe to display to users or AI clients."""
@@ -37,8 +41,27 @@ class DatabaseCredentials(BaseModel):
         }
 
 
-def build_postgres_engine(credentials: DatabaseCredentials, connect_timeout: int = 5) -> Engine:
+def build_postgres_engine(
+    credentials: DatabaseCredentials, connect_timeout: int = 5, *, allow_local: bool = False
+) -> Engine:
     """Create a SQLAlchemy PostgreSQL engine with safe URL encoding and timeouts."""
+    local = allow_local and credentials.host.lower() in LOOPBACK_NAMES
+    if local:
+        # Pin the demo to IPv4 loopback without consulting DNS or the hosts file.
+        hostaddr = "127.0.0.1"
+    else:
+        if credentials.ssl_mode == "disable":
+            raise ValueError("TLS is required outside local demo mode")
+        addresses = {
+            item[4][0]
+            for item in socket.getaddrinfo(
+                credentials.host, credentials.port, type=socket.SOCK_STREAM
+            )
+        }
+        if not addresses or any(not ipaddress.ip_address(ip).is_global for ip in addresses):
+            raise ValueError("Database host must resolve exclusively to public addresses")
+        hostaddr = sorted(addresses)[0]
+
     url = URL.create(
         drivername="postgresql+psycopg",
         username=credentials.username,
@@ -46,23 +69,14 @@ def build_postgres_engine(credentials: DatabaseCredentials, connect_timeout: int
         host=credentials.host,
         port=credentials.port,
         database=credentials.database_name,
-        query={"sslmode": credentials.ssl_mode},
+        query={"sslmode": "disable" if local else credentials.ssl_mode},
     )
-    import ipaddress
-    import socket
-
-    addresses = {
-        item[4][0]
-        for item in socket.getaddrinfo(credentials.host, credentials.port, type=socket.SOCK_STREAM)
-    }
-    if not addresses or any(not ipaddress.ip_address(ip).is_global for ip in addresses):
-        raise ValueError("Database host must resolve exclusively to public addresses")
     return create_engine(
         url,
         pool_pre_ping=True,
         connect_args={
             "connect_timeout": connect_timeout,
-            "hostaddr": sorted(addresses)[0],
+            "hostaddr": hostaddr,
             "options": "-c default_transaction_read_only=on -c statement_timeout=5000",
         },
         pool_size=1,

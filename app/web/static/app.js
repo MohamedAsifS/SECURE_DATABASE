@@ -20,6 +20,7 @@ let screen = "loading";
 let busy = false;
 let connection;
 let account;
+let localPostgresEnabled = false;
 
 function feedback(text = "", kind = "notice") {
   for (const id of ["notice", "error"]) {
@@ -54,11 +55,16 @@ function startResendCooldown() {
 }
 
 function authMessage(error, fallback) {
+  if (error.code === "over_email_send_rate_limit") {
+    return "The email sending limit has been reached. Wait before requesting another code.";
+  }
   if (error.status === 429 || error.code?.includes("rate_limit")) {
     return "Too many attempts. Wait a moment and try again.";
   }
   const messages = {
     invalid_credentials: "The email or password is incorrect.",
+    email_address_not_authorized: "This address cannot receive codes with the current email sender. Contact the site administrator.",
+    email_address_invalid: "Use a valid email address that can receive messages.",
     email_not_confirmed: "Verify your email before signing in.",
     otp_expired: "That code is invalid or expired. Request a new code and try again.",
     weak_password: "Choose a stronger password and try again.",
@@ -150,6 +156,15 @@ async function api(method, body) {
   return response.json();
 }
 
+function updateConnectionTls() {
+  const fields = byId("connection-form").elements;
+  const local = localPostgresEnabled
+    && ["localhost", "127.0.0.1"].includes(fields.host.value.trim().toLowerCase());
+  byId("connection-tls").hidden = local;
+  byId("local-tls-note").hidden = !local;
+  fields.ssl_mode.disabled = local;
+}
+
 function showConnection(editing = false) {
   const form = byId("connection-form");
   form.reset();
@@ -162,11 +177,13 @@ function showConnection(editing = false) {
   byId("cancel-edit").hidden = !connection;
   byId("save-connection").textContent = connection ? "Save replacement" : "Save connection";
   if (connection && editing) {
-    for (const name of ["host", "port", "database_name", "username", "ssl_mode"]) {
+    for (const name of ["host", "port", "database_name", "username"]) {
       form.elements[name].value = connection[name];
     }
+    if (connection.ssl_mode !== "disable") form.elements.ssl_mode.value = connection.ssl_mode;
     form.elements.host.focus();
   }
+  updateConnectionTls();
 }
 
 function returnToClient(redirect) {
@@ -268,7 +285,7 @@ onSubmit("forgot", async fields => {
   email = fields.email.trim();
   await sendRecoveryCode();
   showCode("recovery", "If the address has an account, a code will arrive shortly.");
-}, "Could not request a reset code. Please try again.");
+}, "Could not request a reset code. If this continues, contact the site administrator.");
 
 byId("resend").addEventListener("click", () => act(async () => {
   if (codePurpose === "recovery") {
@@ -279,7 +296,7 @@ byId("resend").addEventListener("click", () => act(async () => {
   }
   startResendCooldown();
   feedback("If a code can be sent to this address, it will arrive shortly.");
-}, "Could not resend the code. Please try again."));
+}, "Could not request a new code. If this continues, contact the site administrator."));
 
 byId("change-email").addEventListener("click", () => {
   navigate(codePurpose === "signup" ? "signup" : "forgot");
@@ -346,6 +363,7 @@ byId("logout").addEventListener("click", () => act(async () => {
 }, "Could not sign out. Please try again."));
 
 byId("edit-connection").addEventListener("click", () => showConnection(true));
+byId("connection-form").elements.host.addEventListener("input", updateConnectionTls);
 byId("cancel-edit").addEventListener("click", () => {
   showConnection();
   byId("edit-connection").focus();
@@ -381,6 +399,7 @@ try {
   const response = await fetch("/config");
   if (!response.ok) throw Error("Configuration unavailable");
   const config = await response.json();
+  localPostgresEnabled = config.local_postgres_enabled === true;
   const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.89.0");
   auth = createClient(config.url, config.key, { auth: accountOptions }).auth;
   createRecoveryAuth = () => createClient(config.url, config.key, {
