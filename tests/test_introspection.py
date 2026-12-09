@@ -1,4 +1,4 @@
-from secure_database.database.introspection import describe_table, get_relationships, list_tables
+from app.services.database import describe_table, get_relationships, list_tables
 
 
 class _FakeRow:

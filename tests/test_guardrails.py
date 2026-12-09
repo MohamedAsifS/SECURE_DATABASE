@@ -1,14 +1,17 @@
 import pytest
+from app.config import Settings
+from app.services.sql_safety import ReadOnlyQueryExecutor
 from sqlalchemy.exc import OperationalError
-
-from secure_database.config import Settings
-from secure_database.security.guardrails import ReadOnlyQueryExecutor
 
 
 def _make_settings(**overrides) -> Settings:
     defaults = {
         "_env_file": None,
-        "session_database_url": "postgresql+psycopg://u:p@localhost:15433/mcp_sessions",
+        "base_url": "https://mcp.example.com",
+        "supabase_project_url": "https://test.supabase.co",
+        "supabase_publishable_key": "test",
+        "migration_database_url": "postgresql+psycopg://owner:p@host/db?sslmode=require",
+        "session_database_url": "postgresql+psycopg://u:p@localhost:15433/mcp_sessions?sslmode=require",
         "session_encryption_secret": "unit-test-encryption-secret-at-least-32-chars",
     }
     defaults.update(overrides)

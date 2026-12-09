@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Secure Database</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="brand"><span class="brand-mark" aria-hidden="true">DB</span> Secure Database</header>
+    <div class="card">
+      <p id="notice" class="notice" role="status" hidden></p>
+      <p id="error" class="notice error" role="alert" hidden></p>
+
+      <section id="loading" aria-label="Loading">Loading Secure Database…</section>
+
+      <section id="signin" hidden>
+        <h1 tabindex="-1">Sign in</h1>
+        <p class="description" id="signin-purpose">Sign in to manage your PostgreSQL connection.</p>
+        <form id="signin-form">
+          <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary" type="submit">Sign in</button>
+        </form>
+        <div class="actions">
+          <button class="link" type="button" data-screen="signup">Create an account</button>
+          <button class="link" type="button" data-screen="forgot">Forgot password?</button>
+        </div>
+      </section>
+
+      <section id="signup" hidden>
+        <h1 tabindex="-1">Create an account</h1>
+        <p class="description">We’ll email you a code to verify your address.</p>
+        <form id="signup-form">
+          <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+          <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="signup-password-hint"></label>
+          <p class="hint" id="signup-password-hint">Use at least 8 characters.</p>
+          <label>Confirm password <input name="confirmation" type="password" autocomplete="new-password" required aria-describedby="signup-password-error"></label>
+          <p class="field-error" id="signup-password-error" aria-live="polite" hidden></p>
+          <button class="primary" type="submit">Create account</button>
+        </form>
+        <button class="link back" type="button" data-screen="signin">Back to sign in</button>
+      </section>
+
+      <section id="forgot" hidden>
+        <h1 tabindex="-1">Reset your password</h1>
+        <p class="description">Enter the email address you use to sign in.</p>
+        <form id="forgot-form">
+          <label>Email <input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+          <button class="primary" type="submit">Send reset code</button>
+        </form>
+        <button class="link back" type="button" data-screen="signin">Back to sign in</button>
+      </section>
+
+      <section id="verify" hidden>
+        <h1 tabindex="-1" id="verify-heading">Verify your email</h1>
+        <p class="description">Enter the code for <strong id="code-email"></strong>. Check your spam folder if the email hasn’t arrived.</p>
+        <form id="verify-form">
+          <label>Six-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <button class="primary" id="verify-submit" type="submit">Verify email</button>
+        </form>
+        <div class="actions">
+          <button class="link" id="resend" type="button">Resend code</button>
+          <button class="link" id="change-email" type="button">Change email</button>
+          <button class="link" type="button" data-screen="signin">Back to sign in</button>
+        </div>
+      </section>
+
+      <section id="reset" hidden>
+        <h1 tabindex="-1">Choose a new password</h1>
+        <form id="reset-form">
+          <label>New password <input name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="reset-password-hint"></label>
+          <p class="hint" id="reset-password-hint">Use at least 8 characters.</p>
+          <label>Confirm new password <input name="confirmation" type="password" autocomplete="new-password" required aria-describedby="reset-password-error"></label>
+          <p class="field-error" id="reset-password-error" aria-live="polite" hidden></p>
+          <button class="primary" type="submit">Save new password</button>
+        </form>
+      </section>
+
+      <section id="consent" hidden>
+        <h1 tabindex="-1">Authorize an MCP client</h1>
+        <p class="description">Allow this client to run read-only queries and view or remove your saved database connection.</p>
+        <dl class="details">
+          <dt>Client</dt><dd id="client-name"></dd>
+          <dt>Signed in as</dt><dd id="consent-email"></dd>
+          <dt>Requested scopes</dt><dd id="client-scopes"></dd>
+          <dt>Return address</dt><dd id="client-redirect"></dd>
+        </dl>
+        <div class="actions">
+          <button class="primary" id="approve" type="button">Approve access</button>
+          <button id="deny" type="button">Deny</button>
+        </div>
+      </section>
+
+      <section id="oauth-error" hidden>
+        <h1 tabindex="-1">Restart authorization</h1>
+        <p class="description">Return to your MCP client and start the connection again.</p>
+        <a href="/connect">Open database setup</a>
+      </section>
+
+      <section id="connection" hidden>
+        <h1 tabindex="-1">PostgreSQL connection</h1>
+        <p class="description">Use a public PostgreSQL host and a dedicated read-only database user.</p>
+        <p id="connection-status" class="connection-status" aria-live="polite"></p>
+        <div class="actions" id="connection-actions" hidden>
+          <button id="edit-connection" class="primary" type="button">Replace connection</button>
+          <button id="ask-remove" class="danger" type="button">Remove connection</button>
+        </div>
+        <div id="remove-confirmation" class="confirmation" hidden>
+          <p>Remove this connection from all of your MCP clients?</p>
+          <button class="danger" id="remove-connection" type="button">Remove connection</button>
+          <button id="cancel-remove" type="button">Cancel</button>
+        </div>
+        <form id="connection-form" hidden>
+          <div class="host-row">
+            <label>Public hostname <input name="host" maxlength="255" autocapitalize="none" spellcheck="false" required></label>
+            <label>Port <input name="port" type="number" min="1" max="65535" step="1" value="5432" required></label>
+          </div>
+          <label>Database name <input name="database_name" maxlength="255" required></label>
+          <label>Read-only username <input name="username" maxlength="255" required></label>
+          <label>Database password <input name="password" type="password" autocomplete="off" maxlength="1024" required></label>
+          <label>TLS
+            <select name="ssl_mode">
+              <option value="require">Require encryption</option>
+              <option value="verify-full">Verify certificate and hostname</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button class="primary" id="save-connection" type="submit">Save connection</button>
+            <button id="cancel-edit" type="button" hidden>Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <footer id="account" hidden>
+        <span id="account-email"></span>
+        <button class="link" id="logout" type="button">Sign out</button>
+      </footer>
+    </div>
+    <noscript>Enable JavaScript to sign in and manage your database connection.</noscript>
+  </main>
+</body>
+</html>

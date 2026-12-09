@@ -1,6 +1,5 @@
 import pytest
-
-from secure_database.security.sql_validator import SQLReadOnlyValidator
+from app.services.sql_safety import SQLReadOnlyValidator
 
 
 @pytest.mark.parametrize(

@@ -1,19 +1,20 @@
 [project]
 name = "secure-database"
-version = "0.2.0"
-description = "Read-only PostgreSQL MCP server with automatic credential prompting and multi-layer SQL guardrails"
+version = "0.3.0"
+description = "Hosted FastAPI and FastMCP PostgreSQL server with Supabase authentication"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-  "cryptography>=46.0.0",
-  "fastmcp>=2.14.7",
-  "psycopg[binary]>=3.2.10",
-  "pydantic>=2.11.9",
-  "pydantic-settings>=2.11.0",
-  "python-dotenv>=1.1.1",
-  "sqlalchemy>=2.0.43",
-  "sqlglot>=27.14.0",
-  "uvicorn>=0.35.0",
+  "alembic==1.20.1",
+  "fastapi==0.165.1",
+  "fastmcp==4.2.6",
+  "cryptography==51.0.0",
+  "psycopg[binary]==3.3.9",
+  "pydantic==2.14.4",
+  "pydantic-settings==2.16.4",
+  "sqlalchemy==2.1.9",
+  "sqlglot==30.37.0",
+  "uvicorn==0.55.0",
 ]
 
 [project.optional-dependencies]
@@ -23,17 +24,14 @@ dev = [
   "ruff>=0.13.0",
 ]
 
-[project.scripts]
-secure-database = "secure_database.server:main"
-
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 100
-src = ["src", "tests", "scripts"]
+src = ["app", "tests", "scripts"]
 exclude = ["build", "dist"]
 
 [tool.ruff.lint]
@@ -44,4 +42,8 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["."]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["web/templates/*", "web/static/*", "migrations/script.py.mako"]

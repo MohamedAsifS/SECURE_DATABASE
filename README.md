@@ -1,151 +1,175 @@
 # Secure Database MCP
 
-A read-only **Model Context Protocol (MCP)** server for PostgreSQL built with Python, **FastMCP**, **SQLAlchemy**, and **sqlglot**.
+A shared, hosted PostgreSQL MCP service. FastAPI hosts browser setup and health routes;
+FastMCP serves authenticated tools at `/mcp`. Supabase Auth identifies users and Supabase
+PostgreSQL stores encrypted connection records. No SQLite or local session DB is required.
 
-When an AI client connects and attempts to inspect or query a database, the server **automatically prompts the user for PostgreSQL credentials** (via MCP elicitation, with a `connect_database` tool fallback), stores the session connection encrypted in a **built-in PostgreSQL session database**, and strictly enforces **read-only execution** across every query.
-
----
-
-## Key Capabilities
-
-- **Automatic Credential Prompting (`ctx.elicit` + Fallback):**
-  - If no database is connected for the session, any read tool automatically triggers an interactive MCP elicitation form asking the user for PostgreSQL credentials—keeping passwords out of the LLM's chat context on elicitation-capable clients.
-  - Clients without elicitation support receive a clear instruction to collect credentials and call `connect_database`.
-- **Built-In PostgreSQL Session Store (`mcp_sessions`):**
-  - Active session connections are persisted in `session-db` (`mcp_sessions` table) with target passwords encrypted at rest via Fernet (`SESSION_ENCRYPTION_SECRET`), while active SQLAlchemy engines are cached in memory for low latency and hydrated automatically across server restarts.
-  - Requires strict explicit configuration in `.env` (`SESSION_DATABASE_URL` and `SESSION_ENCRYPTION_SECRET`, failing closed when missing).
-- **Defense-in-Depth Read-Only Enforcement:**
-  1. **AST SQL Validation (`sqlglot`):** Parses SQL using the PostgreSQL dialect and blocks multiple statements, DML/DDL (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `CREATE`, `TRUNCATE`, `GRANT`), data-modifying CTEs (`WITH ... DELETE ... RETURNING`), `SELECT ... INTO`, `FOR UPDATE` locks, `COPY`, and `SET`.
-  2. **PostgreSQL Engine Enforcement:** Runs every introspection call and query inside `SET TRANSACTION READ ONLY`.
-  3. **Resource Guardrails:** Enforces `LIMIT`, `SET LOCAL statement_timeout`, and streaming byte-size caps (`max_result_size_mb`).
-  4. **Least-Privilege DB Role:** Designed for use with a `SELECT`-only PostgreSQL user (see [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md)).
-
----
-
-## Project Structure
+## Structure
 
 ```text
-SECURE_DATABASE/
-├── README.md
-├── pyproject.toml
-├── .env.example
-├── Dockerfile
-├── docker-compose.yml
-├── migrations/
-│   └── 001_create_session_tables.sql  # Built-in mcp_sessions DDL
-├── docker/
-│   └── target-init/
-│       └── 001_seed_target_database.sql # Idempotent sample shop schema + ai_readonly role
-├── scripts/
-│   └── smoke_check.py                 # Fast end-to-end live check against Docker DBs
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── SECURITY.md
-│   └── DEMO_GUIDE.md
-├── src/
-│   └── secure_database/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── config.py
-│       ├── server.py
-│       ├── database/
-│       │   ├── engine.py
-│       │   └── introspection.py
-│       ├── mcp/
-│       │   ├── credentials.py
-│       │   └── tools.py
-│       ├── security/
-│       │   ├── sql_validator.py
-│       │   └── guardrails.py
-│       └── session/
-│           └── connection_store.py
-└── tests/
-    ├── test_config.py
-    ├── test_connection_store.py
-    ├── test_guardrails.py
-    ├── test_introspection.py
-    ├── test_mcp_tools.py
-    └── test_sql_validator.py
+app/
+  main.py           Creates FastAPI and attaches routes and MCP
+  lifecycle.py      Shared services and startup/shutdown steps
+  dependencies.py   Typed access to shared services
+  errors.py         Safe HTTP errors
+  config.py         Environment configuration
+  auth.py           Supabase token verification
+  api/              Health, browser pages and connection endpoints
+  mcp/              FastMCP configuration and tools
+  services/         Database access, encrypted connections, SQL safety
+  schemas/          Browser input schemas
+  web/              Sign-in, consent and connection UI
+app/migrations/     Alembic revisions applied automatically at startup
+alembic.ini         Alembic CLI configuration
+scripts/            Hosted smoke check
+tests/             Unit and optional PostgreSQL integration tests
 ```
 
----
+## Configure Supabase
 
-## Fast Phase 1 Setup (Docker + Outside Test DB)
+1. In Supabase Authentication, enable email/password, **Allow new users to sign up**,
+   and **Confirm email**. Disable **Allow anonymous sign-ins** and any setting that
+   permits unverified email login. Set the password minimum to eight characters and
+   the email OTP length to six digits. Configure an SMTP provider for public signup.
+   Under Email Templates, update **Confirm signup** and **Reset password** to show the
+   code. For example, use this HTML body for each, with its corresponding subject:
 
-### 1. Configure `.env` (strict required config)
+   ```html
+   <p>Enter this code in Secure Database:</p>
+   <p><strong>{{ .Token }}</strong></p>
+   <p>If you did not request this code, you can ignore this email.</p>
+   ```
+2. Enable the OAuth server and dynamic client registration. Set Site URL to your public
+   HTTPS origin and Authorization Path to `/oauth/consent`.
+3. Use asymmetric JWT signing (ES256 by default, or configure RS256).
+4. Set `MIGRATION_DATABASE_URL` to a Supabase database-owner connection URL with TLS.
+   Use the direct connection or session pooler, not the transaction pooler. Startup runs
+   Alembic `upgrade head`, creating the private connection table and `mcp_backend` role.
+   Set that role's password separately if using it in `SESSION_DATABASE_URL`.
+   Keep migration credentials on the server only. Never expose `private` through the Data API.
+5. Copy `.env.example` to `.env` and fill in the project URL, public publishable key,
+   backend PostgreSQL URL, public application URL and random encryption secret.
+   Generate the secret with `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   Keep this key stable and backed up: changing it makes existing connections unreadable.
+   The application does not need a Supabase service-role API key.
+
+Existing `.env` files are not overwritten. Old `mcp_sessions` rows are left untouched;
+users must reconnect because those records do not identify authenticated users.
+
+## Run
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-Set `SESSION_DB_PASSWORD`, `SESSION_DATABASE_URL`, and a 32+ character `SESSION_ENCRYPTION_SECRET` (generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"`). The server fails closed if either `SESSION_DATABASE_URL` or `SESSION_ENCRYPTION_SECRET` is missing.
-
-### 2. Start the outside testing database (`demo-postgres` on port `5432`)
-
-```powershell
-docker start demo-postgres
-Get-Content docker\target-init\001_seed_target_database.sql | docker exec -i demo-postgres psql -U postgres -d shop -v ON_ERROR_STOP=1
-```
-
-### 3. Start the built-in session DB (`15433`) + MCP server (`8002`)
-
-```powershell
+uv sync
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8002
+# Or:
 docker compose up --build -d
-docker compose ps
 ```
 
-- `session-db`: Built-in PostgreSQL storing encrypted MCP session rows on `127.0.0.1:15433`.
-- `secure-database`: Streamable HTTP MCP server on `http://127.0.0.1:8002/mcp` (mapped to host `8002` to avoid port `8000` conflicts), with `/health` and `/ready`.
+Expose the container behind an HTTPS reverse proxy. It binds to localhost port 8002
+in Compose. One application instance is the initial deployment target. `/health` checks
+process availability and `/ready` verifies the connection table is accessible. Startup
+runs pending Alembic revisions before the storage check and fails closed if an upgrade fails.
 
-### 4. Fast Live Smoke Check & MCP Inspector
+## Understand startup and routes
+
+Startup follows five logged steps: configuration, Supabase authentication setup,
+Alembic migrations, connection-storage check, and ready. Authentication setup configures token verification;
+actual user tokens are checked when requests arrive. Shutdown closes storage connections.
+`app/main.py` assembles these parts; `app/lifecycle.py` contains their setup and lifecycle.
+Routes receive typed services through `app/dependencies.py`.
+
+| Address | Purpose | Implementation |
+| --- | --- | --- |
+| `/mcp` | Agent tools and MCP protocol | `app/mcp/` |
+| `/`, `/connect` | Browser sign-in and database setup | `app/api/web.py` |
+| `/oauth/consent` | Approve or deny agent access | `app/api/web.py` |
+| `/config`, `/static` | Public browser settings and assets | `app/api/web.py` |
+| GET `/api/connection` | Show the signed-in user's connection | `app/api/connections.py` |
+| PUT `/api/connection` | Save or replace that connection | `app/api/connections.py` |
+| DELETE `/api/connection` | Remove that connection | `app/api/connections.py` |
+| `/health`, `/ready` | Process availability and storage readiness | `app/api/health.py` |
+
+FastMCP is mounted last at `/` so it handles `/mcp` and its OAuth discovery addresses
+without hiding the FastAPI routes. `run_database_operation` runs blocking database work
+in a thread with a per-process concurrency limit, allowing other requests to proceed.
+
+If startup reports missing settings, edit your existing `.env` using `.env.example`.
+For local development set `BASE_URL=http://127.0.0.1:8002`; keep the actual Supabase
+project URL and key. Replace the old localhost session-database URL with the Supabase
+backend role URL containing `sslmode=require` or `verify-full`. Preserve the encryption
+secret. Missing/invalid setting messages list field names and hints without their values.
+A migration failure means checking owner permissions and `MIGRATION_DATABASE_URL`.
+A storage-check failure after migration means checking `SESSION_DATABASE_URL` and role grants.
+
+## Use
+
+Add `https://YOUR_DOMAIN/mcp` to an MCP client with remote Streamable HTTP and OAuth support.
+Sign in, or create an account and verify the code sent to your email. The consent page
+opens in the same tab after verification. Review the client and approve or deny access. Call `connect_database` and open the returned URL to save
+your database credentials in the browser. Use a dedicated SELECT-only PostgreSQL role.
+Only public database hosts with TLS are accepted. One connection belongs to each user
+and is shared across their clients. Replacing/removing it affects subsequent tool calls;
+already-running queries finish within their configured timeout.
+
+The tools are `connect_database`, `connection_status`, `disconnect_database`,
+`list_tables_tool`, `describe_table_tool`, `get_relationships_tool`, and `execute_read_query`.
+The connection tool no longer accepts secrets. API routes are GET/PUT/DELETE
+`/api/connection` and require a verified bearer token. No user ID is accepted from clients.
+
+## Verification
 
 ```powershell
-.venv\Scripts\python.exe scripts\smoke_check.py
+uv run --extra dev pytest -q -p no:cacheprovider
+uv run --extra dev ruff check app tests scripts
+# Optional: a disposable PostgreSQL instance for the real execution test
+$env:TEST_POSTGRES_URL = 'postgresql+psycopg://...'
+uv run --extra dev pytest tests/test_postgres_integration.py -q
+uv run python scripts/smoke_check.py https://YOUR_DOMAIN/mcp
 ```
 
-For interactive testing with **MCP Inspector**:
+The smoke check opens OAuth sign-in. Validate sign-in, consent denial, database setup,
+read-only queries and disconnect in ChatGPT, Claude and Cursor before release. Automated
+protocol checks do not certify those external clients. Live Supabase, PostgreSQL and
+container checks require credentials/services and are not simulated as passing.
+
+## Security and operational limits
+
+All credential fields are encrypted at rest. The encryption secret stays outside Supabase.
+Both the browser API and MCP require a valid token and a permanent account with a confirmed
+email address. The backend checks the current account through a private function that returns
+only a boolean. The backend authorizes every storage operation by the verified token subject; the private
+schema and restricted backend role prevent direct access from anonymous/browser roles.
+TLS, DNS address validation and pinned target IPs block connections to internal services.
+Use infrastructure egress restrictions as an additional boundary.
+
+SQL AST checks, read-only transactions, statement timeouts and result limits are retained.
+Read-only transactions are not a complete sandbox for privileged database functions:
+always provide a least-privilege database role. Database operations run in bounded worker
+threads with short-lived target engines, avoiding stale shared credential caches.
+
+Supabase's FastMCP provider does not currently guarantee resource-specific token audience
+binding (RFC 8707); do not treat project-issued tokens as independently audience-bound to
+this MCP service. See https://gofastmcp.com/docs/integrations/supabase.
+
+The browser uses the pinned Supabase JS module from esm.sh and keeps login state in memory;
+refreshing requires signing in again. Configure email delivery and production edge request
+limits before opening public sign-ups. Client token revocation follows Supabase JWT expiry.
+
+## Alembic commands
+
+Startup applies only missing revisions; it does not recreate tables on every launch.
+A PostgreSQL transaction advisory lock serializes upgrades from concurrent workers.
+Revisions and the Alembic version record commit together; failures roll back and stop startup.
+Previously created connection tables are adopted without deleting records.
 
 ```powershell
-npx @modelcontextprotocol/inspector
+uv run alembic current
+uv run alembic upgrade head
+uv run alembic revision -m "describe the change"
 ```
 
-Connect using **Streamable HTTP** to `http://127.0.0.1:8002/mcp` and connect to the outside `demo-postgres` container using:
-- `host`: `host.docker.internal` (when MCP server runs in Docker; use `localhost` when running MCP via host `.venv` stdio)
-- `port`: `5432`
-- `database_name`: `shop`
-- `username`: `ai_readonly`
-- `password`: `readonly_pass`
-- `ssl_mode`: `disable`
-
----
-
-## Local Python Development (Stdio / Tests)
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
-
-pytest -v
-ruff check src tests scripts
-```
-
-Stdio launch (with `session-db` running on `127.0.0.1:15433`):
-
-```powershell
-secure-database --transport stdio
-```
-
----
-
-## Available MCP Tools
-
-| Tool | Purpose | Mutates DB? |
-| :--- | :--- | :--- |
-| `connect_database` | Fallback connection tool if client lacks MCP elicitation | No |
-| `connection_status` | Shows safe metadata (`host`, `port`, `database_name`, `username`, `ssl_mode`) | No |
-| `disconnect_database` | Closes the session engine and clears session row from `mcp_sessions` | No |
-| `list_tables_tool` | Lists base tables in the target schema (auto-prompts if disconnected) | No |
-| `describe_table_tool` | Returns columns, types, PKs, and FKs for a table (auto-prompts if disconnected) | No |
-| `get_relationships_tool` | Returns foreign-key relationships across the schema (auto-prompts if disconnected) | No |
-| `execute_read_query` | Validates and runs a single `SELECT` query with row/time/size caps | No |
+Edit the generated revision's `upgrade()` and `downgrade()` functions before deployment.
+Never run downgrade automatically; the initial downgrade removes stored connections.
+The old root `migrations/*.sql` files are historical and are not run by Alembic.
+If `SESSION_DATABASE_URL` currently uses the postgres owner, move normal requests to
+`mcp_backend` after setting its password; keep owner credentials in `MIGRATION_DATABASE_URL`.
