@@ -59,7 +59,7 @@
         <h1 tabindex="-1" id="verify-heading">Verify your email</h1>
         <p class="description">Enter the code for <strong id="code-email"></strong>. Check your spam folder if the email hasn’t arrived.</p>
         <form id="verify-form">
-          <label>Six-digit code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+          <label>Verification code <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
           <button class="primary" id="verify-submit" type="submit">Verify email</button>
         </form>
         <div class="actions">

@@ -29,8 +29,9 @@ tests/             Unit and optional PostgreSQL integration tests
 
 1. In Supabase Authentication, enable email/password, **Allow new users to sign up**,
    and **Confirm email**. Disable **Allow anonymous sign-ins** and any setting that
-   permits unverified email login. Set the password minimum to eight characters and
-   the email OTP length to six digits. Configure an SMTP provider for public signup.
+   permits unverified email login. Set the password minimum to eight characters.
+   The verification form supports Supabase email codes from six to ten digits.
+   Configure an SMTP provider for public signup.
    Under Email Templates, update **Confirm signup** and **Reset password** to show the
    code. For example, use this HTML body for each, with its corresponding subject:
 
