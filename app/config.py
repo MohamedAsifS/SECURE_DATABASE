@@ -1,20 +1,46 @@
 """Validated deployment configuration."""
 
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import Field, HttpUrl, SecretStr, ValidationError, field_validator
+from pydantic import AfterValidator, Field, HttpUrl, SecretStr, ValidationError, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict, SettingsError
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import ArgumentError
 
 
-class Settings(BaseSettings):
+def validate_postgres_url(value: SecretStr) -> SecretStr:
+    try:
+        url = make_url(value.get_secret_value())
+    except ArgumentError:
+        raise ValueError("Expected a PostgreSQL connection URL") from None
+    if url.drivername != "postgresql+psycopg" or url.query.get("sslmode") not in (
+        "require",
+        "verify-full",
+    ):
+        raise ValueError("Use a postgresql+psycopg URL with sslmode=require or verify-full")
+    return value
+
+
+PostgresURL = Annotated[SecretStr, AfterValidator(validate_postgres_url)]
+
+
+class EnvironmentSettings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
+
+
+class MigrationSettings(EnvironmentSettings):
+    migration_database_url: PostgresURL
+
+
+class Settings(EnvironmentSettings):
     base_url: HttpUrl
     supabase_project_url: HttpUrl
     supabase_publishable_key: str
     supabase_jwt_algorithm: Literal["ES256", "RS256"] = "ES256"
-    migration_database_url: SecretStr
-    session_database_url: SecretStr
+    run_startup_migrations: bool = True
+    migration_database_url: PostgresURL | None = Field(default=None, validate_default=True)
+    session_database_url: PostgresURL
     session_encryption_secret: SecretStr = Field(min_length=32)
     local_postgres_demo: bool = False
 
@@ -32,21 +58,13 @@ class Settings(BaseSettings):
             )
         return value
 
-    @field_validator("session_database_url", "migration_database_url")
+    @field_validator("migration_database_url")
     @classmethod
-    def postgres_only(cls, value):
-        from sqlalchemy.engine import make_url
-        from sqlalchemy.exc import ArgumentError
-
-        try:
-            url = make_url(value.get_secret_value())
-        except ArgumentError:
-            raise ValueError("Expected a PostgreSQL connection URL") from None
-        if url.drivername != "postgresql+psycopg" or url.query.get("sslmode") not in (
-            "require",
-            "verify-full",
-        ):
-            raise ValueError("Use a postgresql+psycopg URL with sslmode=require or verify-full")
+    def require_startup_migration_url(cls, value, info):
+        if value is None and info.data.get("run_startup_migrations"):
+            raise ValueError(
+                "MIGRATION_DATABASE_URL is required when startup migrations are enabled"
+            )
         return value
 
     max_query_rows: int = Field(default=500, ge=1, le=50000)

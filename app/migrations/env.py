@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 
-from app.config import get_settings
+from app.config import MigrationSettings
 
 config = context.config
 
@@ -32,7 +32,7 @@ else:
         run_migrations(connection)
     else:
         engine = create_engine(
-            get_settings().migration_database_url.get_secret_value(),
+            MigrationSettings().migration_database_url.get_secret_value(),
             poolclass=NullPool,
             hide_parameters=True,
             connect_args={"connect_timeout": 10, "prepare_threshold": None},

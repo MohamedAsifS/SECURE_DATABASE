@@ -322,6 +322,21 @@ def test_startup_migrates_before_storage_check(monkeypatch, settings):
     assert store.closed
 
 
+def test_showcase_startup_needs_only_restricted_credentials(monkeypatch):
+    hosted_env = {key: value for key, value in ENV.items() if key != "MIGRATION_DATABASE_URL"}
+    hosted_env["RUN_STARTUP_MIGRATIONS"] = "false"
+    monkeypatch.delenv("MIGRATION_DATABASE_URL", raising=False)
+    with patch.dict(os.environ, hosted_env):
+        settings = Settings(_env_file=None)
+    monkeypatch.setattr(
+        "app.lifecycle.upgrade_database", lambda _: pytest.fail("ECS runs migrations separately")
+    )
+    store = MemoryStore()
+    with TestClient(create_app(settings, store)) as client:
+        assert client.get("/ready").json() == {"status": "ready"}
+    assert store.closed
+
+
 def test_migration_failure_stops_startup_without_secrets(monkeypatch, settings, caplog):
     def fail(settings):
         raise RuntimeError("secret-owner-password")

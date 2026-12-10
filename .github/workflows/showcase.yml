@@ -1,0 +1,57 @@
+name: Secure Database showcase
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Test application and deployment files
+        run: |
+          python -m pip install uv
+          uv sync --locked --extra dev
+          uv run --locked pytest -q -p no:cacheprovider
+          uv run --locked ruff check app tests scripts
+          uvx cfn-lint -r ap-south-1 -t deploy/showcase/foundation.yaml deploy/showcase/service.yaml
+          bash -n scripts/showcase_release.sh
+
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.AWS_ROLE_ARN != ''
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: showcase-ecs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SUPABASE_PROJECT_URL: ${{ vars.SUPABASE_PROJECT_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_JWT_ALGORITHM: ${{ vars.SUPABASE_JWT_ALGORITHM }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ap-south-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: showcase-${{ github.run_id }}
+      - name: Build, migrate and deploy
+        run: bash scripts/showcase_release.sh

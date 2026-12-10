@@ -1,0 +1,121 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Scale-to-zero Secure Database ECS service with Cloudflare Tunnel
+
+Parameters:
+  Cluster:
+    Type: String
+  PublicSubnet:
+    Type: String
+  TaskSecurityGroup:
+    Type: String
+  Logs:
+    Type: String
+  ServingExecutionRole:
+    Type: String
+  AppSecretArn:
+    Type: String
+  TunnelSecretArn:
+    Type: String
+  AppImage:
+    Type: String
+    AllowedPattern: '[a-z0-9./-]+@sha256:[a-f0-9]{64}'
+  BaseUrl:
+    Type: String
+    AllowedPattern: 'https://mcp\.[a-z0-9.-]+\.[a-z]{2,63}'
+  SupabaseProjectUrl:
+    Type: String
+    AllowedPattern: 'https://[a-z0-9]+\.supabase\.co'
+  SupabasePublishableKey:
+    Type: String
+    MinLength: 1
+  SupabaseJwtAlgorithm:
+    Type: String
+    AllowedValues: [ES256, RS256]
+    Default: ES256
+  DesiredCount:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+
+Resources:
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Ref 'AWS::StackName'
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      RuntimePlatform: {OperatingSystemFamily: LINUX, CpuArchitecture: X86_64}
+      Cpu: '256'
+      Memory: '1024'
+      ExecutionRoleArn: !Ref ServingExecutionRole
+      ContainerDefinitions:
+        - Name: app
+          Image: !Ref AppImage
+          Essential: true
+          Command: [uvicorn, 'app.main:app', --host, '127.0.0.1', --port, '8000']
+          Environment:
+            - {Name: BASE_URL, Value: !Ref BaseUrl}
+            - {Name: SUPABASE_PROJECT_URL, Value: !Ref SupabaseProjectUrl}
+            - {Name: SUPABASE_PUBLISHABLE_KEY, Value: !Ref SupabasePublishableKey}
+            - {Name: SUPABASE_JWT_ALGORITHM, Value: !Ref SupabaseJwtAlgorithm}
+            - {Name: RUN_STARTUP_MIGRATIONS, Value: 'false'}
+            - {Name: LOCAL_POSTGRES_DEMO, Value: 'false'}
+          Secrets:
+            - Name: SESSION_DATABASE_URL
+              ValueFrom: !Sub '${AppSecretArn}:SESSION_DATABASE_URL::'
+            - Name: SESSION_ENCRYPTION_SECRET
+              ValueFrom: !Sub '${AppSecretArn}:SESSION_ENCRYPTION_SECRET::'
+          HealthCheck:
+            Command:
+              - CMD
+              - python
+              - -c
+              - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=4)
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref 'AWS::Region'
+              awslogs-stream-prefix: serve
+        - Name: cloudflared
+          Image: cloudflare/cloudflared@sha256:a6be94f4f1c8099e26560097c16155037e23764ac60c1bfb1274a1bf3a01a096
+          Essential: true
+          DependsOn:
+            - {ContainerName: app, Condition: HEALTHY}
+          Command: [tunnel, --no-autoupdate, --protocol, http2, run]
+          Secrets:
+            - {Name: TUNNEL_TOKEN, ValueFrom: !Ref TunnelSecretArn}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref 'AWS::Region'
+              awslogs-stream-prefix: serve
+
+  Service:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Ref 'AWS::StackName'
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      PlatformVersion: '1.4.0'
+      DesiredCount: !Ref DesiredCount
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnet]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+
+Outputs:
+  McpUrl:
+    Description: MCP endpoint when the service is running
+    Value: !Sub '${BaseUrl}/mcp'

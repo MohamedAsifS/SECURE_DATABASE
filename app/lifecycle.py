@@ -63,16 +63,19 @@ def create_lifespan(services: AppServices, mcp_app: Starlette):
     @asynccontextmanager
     async def lifespan(app):
         try:
-            logger.info("Startup 3/5: applying pending Alembic migrations")
-            try:
-                await services.run_database_operation(upgrade_database, services.settings)
-            except Exception as error:
-                code = getattr(getattr(error, "orig", None), "sqlstate", None)
-                logger.error("Migration failed (%s, SQLSTATE=%s)", type(error).__name__, code)
-                raise RuntimeError(
-                    "Alembic migration failed. Check MIGRATION_DATABASE_URL uses the Supabase "
-                    "database owner with permission to create schemas, tables and roles."
-                ) from None
+            if services.settings.run_startup_migrations:
+                logger.info("Startup 3/5: applying pending Alembic migrations")
+                try:
+                    await services.run_database_operation(upgrade_database, services.settings)
+                except Exception as error:
+                    code = getattr(getattr(error, "orig", None), "sqlstate", None)
+                    logger.error("Migration failed (%s, SQLSTATE=%s)", type(error).__name__, code)
+                    raise RuntimeError(
+                        "Alembic migration failed. Check MIGRATION_DATABASE_URL uses the Supabase "
+                        "database owner with permission to create schemas, tables and roles."
+                    ) from None
+            else:
+                logger.info("Startup 3/5: skipping startup migrations")
             logger.info("Startup 4/5: checking connection storage")
             try:
                 await services.run_database_operation(services.store.ping)

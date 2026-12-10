@@ -65,6 +65,8 @@ uv run uvicorn app.main:app --host 127.0.0.1 --port 8002
 docker compose up --build -d
 ```
 
+For the Mumbai ECS deployment and GitHub Actions setup, see the [AWS deployment plan](deploy/showcase/README.md).
+
 Expose the container behind an HTTPS reverse proxy. It binds to localhost port 8002
 in Compose. One application instance is the initial deployment target. `/health` checks
 process availability and `/ready` verifies the connection table is accessible. Startup
