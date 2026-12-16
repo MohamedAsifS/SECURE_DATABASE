@@ -5,7 +5,7 @@ import hashlib
 import json
 from contextlib import contextmanager
 
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy import create_engine, text
 
 from app.services.database import (
@@ -83,7 +83,10 @@ class ConnectionStore:
         return DatabaseCredentials.model_validate_json(self.cipher.decrypt(encrypted.encode()))
 
     def status(self, user_id):
-        credentials = self.load(user_id)
+        try:
+            credentials = self.load(user_id)
+        except InvalidToken:
+            return {"connected": False, "access_mode": "read_only", "requires_reconnect": True}
         return (
             {"connected": True, **credentials.safe_metadata()}
             if credentials

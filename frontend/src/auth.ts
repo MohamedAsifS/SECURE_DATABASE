@@ -117,7 +117,7 @@ export function explainError(error: unknown, fallback: string) {
 }
 
 export async function connectionRequest(method: 'GET' | 'PUT' | 'DELETE', signal?: AbortSignal, body?: object) {
-  return (await api.request<Connection | { connected: false }>({
+  return (await api.request<Connection | { connected: false; requires_reconnect?: boolean }>({
     url: '/api/connection', method, signal, data: body
   })).data
 }

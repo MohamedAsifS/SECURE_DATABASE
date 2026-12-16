@@ -19,6 +19,9 @@ export function Workspace({ email, onSignedOut }: { email: string; onSignedOut: 
     connectionRequest('GET', controller.signal).then(result => {
       if (controller.signal.aborted) return
       setConnection(result.connected ? result : null)
+      if (!result.connected && result.requires_reconnect) {
+        setNotice('This deployment could not read your saved connection. Re-enter your database details to reconnect.')
+      }
       setLoaded(true)
     }).catch(problem => {
       if (controller.signal.aborted) return

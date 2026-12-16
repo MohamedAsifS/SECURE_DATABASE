@@ -243,6 +243,25 @@ def test_encrypted_storage_restart_and_disconnect(monkeypatch, settings):
     assert restored.load(user) is None
 
 
+def test_connection_encrypted_with_another_key_requires_reconnect(monkeypatch, settings):
+    db = FakeDB()
+    monkeypatch.setattr("app.services.connections.create_engine", lambda *a, **kw: db)
+    original = ConnectionStore(settings)
+    other_config = settings.model_dump()
+    other_config["session_encryption_secret"] = "development-test-encryption-key-12345678"
+    other = ConnectionStore(Settings(_env_file=None, **other_config))
+    user = str(uuid4())
+    payload = DatabaseCredentials(**credentials()).model_dump_json().encode()
+    saved = original.cipher.encrypt(payload).decode()
+    db.rows[user] = saved
+
+    assert original.status(user)["connected"] is True
+    assert other.status(user) == {
+        "connected": False, "access_mode": "read_only", "requires_reconnect": True,
+    }
+    assert db.rows[user] == saved
+
+
 @pytest.mark.parametrize("url", ["sqlite:///local.db", "postgresql+psycopg://u:p@host/db"])
 def test_store_requires_postgres_and_tls(settings, url):
     with pytest.raises(ValueError):
