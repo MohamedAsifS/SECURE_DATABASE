@@ -21,7 +21,7 @@ Parameters:
     AllowedPattern: '[a-z0-9./-]+@sha256:[a-f0-9]{64}'
   BaseUrl:
     Type: String
-    AllowedPattern: 'https://mcp\.[a-z0-9.-]+\.[a-z]{2,63}'
+    AllowedPattern: 'https://mcpb?\.[a-z0-9.-]+\.[a-z]{2,63}'
   FrontendUrl:
     Type: String
     Default: ''
