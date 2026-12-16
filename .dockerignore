@@ -11,3 +11,5 @@ dist
 *.pyo
 *.pyd
 .venv
+frontend
+documents

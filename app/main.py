@@ -2,7 +2,7 @@
 
 from fastapi import FastAPI
 
-from app.api import connections, health, web
+from app.api import browser_auth, connections, health, web
 from app.errors import register_error_handlers
 from app.lifecycle import create_lifespan, create_services
 from app.mcp.server import create_mcp
@@ -20,7 +20,12 @@ def create_app(settings=None, store=None, auth=None) -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(connections.router)
-    web.register_web_routes(app)
+    frontend = services.settings.frontend_url
+    app.add_middleware(
+        connections.BrowserApiMiddleware, origin=str(frontend).rstrip("/") if frontend else None
+    )
+    browser_auth.register_routes(app)
+    app.include_router(web.router)
 
     # Keep this last: FastMCP handles /mcp and OAuth discovery after FastAPI routes.
     app.mount("/", mcp_app)

@@ -1,6 +1,21 @@
 # Secure Database MCP
 
-A shared, hosted PostgreSQL MCP service. FastAPI hosts browser setup and health routes;
+The [React product site](frontend/README.md) has customer onboarding, agent setup,
+browser sign-in, and connection management. See the [product site plan](documents/PLAN.md).
+
+## Local AWS deployment guide
+
+The [deployment guide](documents/index.html) explains each service, includes diagrams,
+and walks through deployment in the AWS Console. It also includes annotated YAML and
+a dated AWS deployment timeline.
+
+```powershell
+python -m http.server 8088 --bind 127.0.0.1 --directory documents
+```
+
+Open http://127.0.0.1:8088. See [guide maintenance](documents/README.md) to refresh the source excerpts.
+
+A shared, hosted PostgreSQL MCP service. FastAPI serves the React frontend's API and health routes.
 FastMCP serves authenticated tools at `/mcp`. Supabase Auth identifies users and Supabase
 PostgreSQL stores encrypted connection records. No SQLite or local session DB is required.
 
@@ -40,8 +55,8 @@ tests/             Unit and optional PostgreSQL integration tests
    <p><strong>{{ .Token }}</strong></p>
    <p>If you did not request this code, you can ignore this email.</p>
    ```
-2. Enable the OAuth server and dynamic client registration. Set Site URL to your public
-   HTTPS origin and Authorization Path to `/oauth/consent`.
+2. Enable the OAuth server and dynamic client registration. Set Site URL to the React
+   origin (`FRONTEND_URL`) and Authorization Path to `/oauth/consent`.
 3. Use asymmetric JWT signing (ES256 by default, or configure RS256).
 4. Set `MIGRATION_DATABASE_URL` to a Supabase database-owner connection URL with TLS.
    Use the direct connection or session pooler, not the transaction pooler. Startup runs
@@ -70,7 +85,7 @@ For the Mumbai ECS deployment and GitHub Actions setup, see the [AWS deployment 
 
 Expose the container behind an HTTPS reverse proxy. It binds to localhost port 8002
 in Compose. One application instance is the initial deployment target. `/health` checks
-process availability and `/ready` verifies the connection table is accessible. Startup
+process availability and `/ready` checks access to the connection and session tables. Startup
 runs pending Alembic revisions before the storage check and fails closed if an upgrade fails.
 
 ## Understand startup and routes
@@ -84,9 +99,8 @@ Routes receive typed services through `app/dependencies.py`.
 | Address | Purpose | Implementation |
 | --- | --- | --- |
 | `/mcp` | Agent tools and MCP protocol | `app/mcp/` |
-| `/`, `/connect` | Browser sign-in and database setup | `app/api/web.py` |
-| `/oauth/consent` | Approve or deny agent access | `app/api/web.py` |
-| `/config`, `/static` | Public browser settings and assets | `app/api/web.py` |
+| `/`, `/connect`, `/oauth/consent` | Redirect browser links to React | `app/api/web.py` |
+| `/api/auth/*` | Browser sessions, account actions, and OAuth consent | `app/api/browser_auth.py` |
 | GET `/api/connection` | Show the signed-in user's connection | `app/api/connections.py` |
 | PUT `/api/connection` | Save or replace that connection | `app/api/connections.py` |
 | DELETE `/api/connection` | Remove that connection | `app/api/connections.py` |
@@ -97,8 +111,9 @@ without hiding the FastAPI routes. `run_database_operation` runs blocking databa
 in a thread with a per-process concurrency limit, allowing other requests to proceed.
 
 If startup reports missing settings, edit your existing `.env` using `.env.example`.
-For local development set `BASE_URL=http://127.0.0.1:8002`; keep the actual Supabase
-project URL and key. Replace the old localhost session-database URL with the Supabase
+For local development set `BASE_URL=http://127.0.0.1:8002` and
+`FRONTEND_URL=http://127.0.0.1:5173`. Keep the actual Supabase project URL and key.
+Replace the old localhost session-database URL with the Supabase
 backend role URL containing `sslmode=require` or `verify-full`. Preserve the encryption
 secret. Missing/invalid setting messages list field names and hints without their values.
 A migration failure means checking owner permissions and `MIGRATION_DATABASE_URL`.
@@ -158,9 +173,10 @@ Supabase's FastMCP provider does not currently guarantee resource-specific token
 binding (RFC 8707); do not treat project-issued tokens as independently audience-bound to
 this MCP service. See https://gofastmcp.com/docs/integrations/supabase.
 
-The browser uses the pinned Supabase JS module from esm.sh and keeps login state in memory;
-refreshing requires signing in again. Configure email delivery and production edge request
-limits before opening public sign-ups. Client token revocation follows Supabase JWT expiry.
+The React frontend uses an HttpOnly session cookie. FastAPI stores encrypted Supabase
+tokens in Postgres and renews them before access-token expiry. Configure email delivery
+and production edge request limits before opening public sign-ups. MCP client token
+revocation follows Supabase JWT expiry.
 
 ## Alembic commands
 

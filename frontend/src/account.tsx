@@ -1,7 +1,8 @@
 import { type FormEvent, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import type { User } from '@supabase/supabase-js'
-import { auth, explainError, recoveryClient } from './auth'
+import {
+  auth, errorCode, explainError, isInvalidConsent, refreshSession, SessionEnded, type Session
+} from './auth'
 import { Workspace } from './workspace'
 
 type Screen = 'signin' | 'signup' | 'forgot' | 'verify' | 'reset' | 'consent' | 'invalid'
@@ -35,28 +36,28 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
   const navigate = useNavigate()
   const [screen, setScreen] = useState<Screen>(missingAuthorization ? 'invalid' : path === '/signup' ? 'signup' : 'signin')
   const [email, setEmail] = useState('')
-  const [account, setAccount] = useState<User | null>(null)
+  const [account, setAccount] = useState<Session | null>(null)
   const [consent, setConsent] = useState<Consent | null>(null)
   const [purpose, setPurpose] = useState<'signup' | 'recovery'>('signup')
   const [cooldown, setCooldown] = useState(0)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [restoring, setRestoring] = useState(Boolean(auth) && !missingAuthorization)
-  const recovering = useRef<ReturnType<typeof recoveryClient> | null>(null)
+  const [restoring, setRestoring] = useState(!missingAuthorization)
   const heading = useRef<HTMLHeadingElement>(null)
   const onSignedOut = useCallback(() => {
     setAccount(null)
+    setConsent(null)
     setScreen('signin')
     setNotice('Sign in to manage your database connection.')
   }, [])
   const restoreSession = useEffectEvent(signedIn)
 
   useEffect(() => {
-    if (!auth || missingAuthorization) return
+    if (missingAuthorization) return
     let active = true
-    void auth.getSession().then(async result => {
-      if (active && result.data.session) await restoreSession()
+    void auth.session().then(async session => {
+      if (active && session) await restoreSession(session)
     }).catch(() => {
       if (active) setNotice('Sign in again to continue.')
     }).finally(() => {
@@ -64,6 +65,47 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
     })
     return () => { active = false }
   }, [missingAuthorization])
+
+  useEffect(() => {
+    if (!account) return
+    let active = true
+    let timer: number | undefined
+    let checking = false
+    const refreshAt = account.expires_at * 1000 - 60_000
+
+    function schedule(delay: number) {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(check, delay)
+    }
+
+    function check() {
+      if (checking || document.visibilityState !== 'visible') return
+      if (Date.now() < refreshAt) {
+        schedule(refreshAt - Date.now())
+        return
+      }
+      checking = true
+      void refreshSession().then(next => {
+        if (!active) return
+        if (next.expires_at === account?.expires_at) schedule(5_000)
+        else setAccount(current => current === account ? next : current)
+      }).catch(problem => {
+        if (!active) return
+        if (problem instanceof SessionEnded) onSignedOut()
+        else schedule(15_000)
+      }).finally(() => { checking = false })
+    }
+
+    schedule(Math.max(1_000, refreshAt - Date.now()))
+    window.addEventListener('focus', check)
+    document.addEventListener('visibilitychange', check)
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+      window.removeEventListener('focus', check)
+      document.removeEventListener('visibilitychange', check)
+    }
+  }, [account, onSignedOut])
 
   useEffect(() => { heading.current?.focus() }, [screen])
   useEffect(() => {
@@ -90,38 +132,41 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
   }
 
   async function perform(op: () => Promise<void>, fallback: string) {
-    if (!auth || busy) return
+    if (busy) return
     setBusy(true)
     setError('')
     setNotice('')
-    try { await op() } catch (problem) { setError(explainError(problem, fallback)) }
+    try { await op() } catch (problem) {
+      if (problem instanceof SessionEnded) onSignedOut()
+      else setError(explainError(problem, fallback))
+    }
     finally { setBusy(false) }
   }
 
-  async function signedIn() {
-    const { data, error: problem } = await auth!.getUser()
-    if (problem) throw problem
-    if (!data.user?.email_confirmed_at || data.user.is_anonymous) {
-      await auth!.signOut({ scope: 'local' })
-      go('signin', 'Verify your email to continue.')
-      return
-    }
+  async function signedIn(session: Session) {
     if (authorizationId) {
-      const result = await auth!.oauth.getAuthorizationDetails(authorizationId)
-      if (result.error || !result.data) { go('invalid'); return }
-      if (!('authorization_id' in result.data)) { returnToClient(result.data.redirect_url); return }
-      setConsent({ name: result.data.client?.name || 'MCP client', scope: result.data.scope || 'No additional identity scopes', redirect: result.data.redirect_uri })
-      setAccount(data.user)
+      try {
+        const details = await auth.consent(authorizationId)
+        if ('redirect_url' in details) {
+          returnToClient(details.redirect_url)
+          return
+        }
+        setConsent({
+          name: details.client_name,
+          scope: details.scope || 'No additional identity scopes',
+          redirect: details.redirect_uri
+        })
+      } catch (problem) {
+        if (!isInvalidConsent(problem)) throw problem
+        go('invalid')
+        return
+      }
+      setAccount(session)
       go('consent')
     } else {
-      setAccount(data.user)
+      setAccount(session)
       navigate('/connect', { replace: true })
     }
-  }
-
-  async function sendReset(address: string) {
-    const { error: problem } = await auth!.resetPasswordForEmail(address)
-    if (problem && problem.code !== 'user_not_found') throw problem
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -139,42 +184,31 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
     void perform(async () => {
       setEmail(address)
       if (screen === 'signin') {
-        const result = await auth!.signInWithPassword({ email: address, password })
-        if (result.error?.code === 'email_not_confirmed') {
+        try {
+          await signedIn(await auth.login(address, password))
+        } catch (problem) {
+          if (errorCode(problem) !== 'email_not_confirmed') throw problem
           showCode('signup', 'Enter your confirmation code or request a fresh one.', false)
-        } else if (result.error) throw result.error
-        else await signedIn()
+        }
       } else if (screen === 'signup') {
-        const result = await auth!.signUp({ email: address, password })
-        if (result.error && result.error.code !== 'user_already_exists') throw result.error
-        if (result.data.session) {
-          await auth!.signOut({ scope: 'local' })
-          setError('Email verification is unavailable. Contact the site administrator.')
-        } else showCode('signup', 'If the address can be registered, a code will arrive shortly.')
+        await auth.signup(address, password)
+        showCode('signup', 'If the address can be registered, a code will arrive shortly.')
       } else if (screen === 'forgot') {
-        await sendReset(address)
+        await auth.sendCode(address, 'recovery')
         showCode('recovery', 'If the address has an account, a code will arrive shortly.')
       } else if (screen === 'verify') {
-        const verifier = purpose === 'recovery' ? recoveryClient() : auth!
-        const result = await verifier.verifyOtp({ email, token: String(fields.get('code')), type: purpose })
-        if (result.error) throw result.error
-        if (!result.data.session) throw new Error('Missing verification session')
-        if (purpose === 'recovery') {
-          recovering.current = verifier
-          go('reset')
-        } else await signedIn()
+        const result = await auth.verify(email, String(fields.get('code')), purpose)
+        if ('recovery' in result) go('reset')
+        else await signedIn(result)
       } else if (screen === 'reset') {
-        if (!recovering.current) { go('forgot', 'Request a new reset code.'); return }
-        const result = await recovering.current.updateUser({ password })
-        if (result.error?.code === 'session_expired' || result.error?.code === 'session_not_found') {
-          recovering.current = null
+        try {
+          await auth.resetPassword(password)
+        } catch (problem) {
+          if (!(problem instanceof SessionEnded)) throw problem
           go('forgot', 'Your reset session expired. Request a new code.')
-        } else if (result.error) throw result.error
-        else {
-          await recovering.current.signOut({ scope: 'local' }).catch(() => {})
-          recovering.current = null
-          go('signin', 'Password updated. Sign in with your new password.')
+          return
         }
+        go('signin', 'Password updated. Sign in with your new password.')
       }
     }, screen === 'verify' ? 'Could not verify the code. Check it or request a new one.' : 'This request could not be completed. Try again.').finally(() => {
       for (const input of form.querySelectorAll<HTMLInputElement>('input[type="password"], input[name="code"]')) input.value = ''
@@ -183,11 +217,7 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
 
   function resend() {
     void perform(async () => {
-      if (purpose === 'recovery') await sendReset(email)
-      else {
-        const { error: problem } = await auth!.resend({ type: 'signup', email })
-        if (problem && !['user_not_found', 'user_already_exists'].includes(problem.code || '')) throw problem
-      }
+      await auth.sendCode(email, purpose)
       setCooldown(60)
       setNotice('If a code can be sent to this address, it will arrive shortly.')
     }, 'Could not request another code. Try again shortly.')
@@ -196,19 +226,18 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
   function decide(approve: boolean) {
     if (!authorizationId) return
     void perform(async () => {
-      const options = { skipBrowserRedirect: true }
-      const result = approve
-        ? await auth!.oauth.approveAuthorization(authorizationId, options)
-        : await auth!.oauth.denyAuthorization(authorizationId, options)
-      if (result.error && [400, 404, 410].includes(result.error.status ?? 0)) { go('invalid'); return }
-      if (result.error) throw result.error
-      returnToClient(result.data.redirect_url)
+      try {
+        returnToClient((await auth.decide(authorizationId, approve)).redirect_url)
+      } catch (problem) {
+        if (!isInvalidConsent(problem)) throw problem
+        go('invalid')
+      }
     }, 'Could not complete authorization. Try again.')
   }
 
   if (restoring) return <div className="wrap account-shell"><p role="status">Checking session…</p></div>
-  if (account && !authorizationId) return <Workspace email={account.email ?? ''} onSignedOut={onSignedOut} />
-  const canSubmit = !busy && Boolean(auth)
+  if (account && !authorizationId) return <Workspace email={account.user.email} onSignedOut={onSignedOut} />
+  const canSubmit = !busy
   const needsEmail = ['signin', 'signup', 'forgot'].includes(screen)
   const needsPassword = ['signin', 'signup', 'reset'].includes(screen)
   const newPassword = screen === 'signup' || screen === 'reset'
@@ -219,13 +248,12 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
     {screen === 'signin' && <p>{authorizationId ? 'Sign in to review this client’s request.' : 'Manage the PostgreSQL connection your agents can use.'}</p>}
     {screen === 'signup' && <p>We’ll email you a code to verify your address.</p>}
     {screen === 'verify' && <p>Enter the 6–10 digit code sent to <strong>{email}</strong>.</p>}
-    {!auth && <p role="status" className="feedback">Sign-in is unavailable on this deployment.</p>}
     {notice && <p role="status" className="feedback">{notice}</p>}
     {error && <p role="alert" className="feedback error">{error}</p>}
     {screen === 'invalid' ? <><p>Return to your MCP client and start the connection again.</p><Link to="/connect">Open database setup →</Link></>
       : screen === 'consent' && consent ? <>
         <p>Approving allows this client to inspect tables, run read-only queries, and view or remove your saved connection.</p>
-        <dl><dt>Client</dt><dd>{consent.name}</dd><dt>Signed in as</dt><dd>{account?.email}</dd><dt>Requested scopes</dt><dd>{consent.scope}</dd><dt>Return address</dt><dd>{consent.redirect}</dd></dl>
+        <dl><dt>Client</dt><dd>{consent.name}</dd><dt>Signed in as</dt><dd>{account?.user.email}</dd><dt>Requested scopes</dt><dd>{consent.scope}</dd><dt>Return address</dt><dd>{consent.redirect}</dd></dl>
         <div className="actions"><button className="button primary" disabled={busy} onClick={() => decide(true)}>Approve access</button><button className="button subtle" disabled={busy} onClick={() => decide(false)}>Deny</button></div>
       </> : <>
         <form onSubmit={submit} key={screen}>
@@ -240,7 +268,7 @@ function AccountFlow({ path, authorizationId, missingAuthorization }: {
         <div className="account-links">
           {screen === 'signin' && <><button disabled={busy} onClick={() => go('signup')}>Create an account</button><button disabled={busy} onClick={() => go('forgot')}>Forgot password?</button></>}
           {screen === 'verify' && <><button disabled={!canSubmit || cooldown > 0} onClick={resend}>{cooldown ? `Resend in ${cooldown}s` : 'Resend code'}</button><button disabled={busy} onClick={() => go(purpose === 'signup' ? 'signup' : 'forgot')}>Change email</button></>}
-          {screen !== 'signin' && <button disabled={busy} onClick={() => { recovering.current = null; go('signin') }}>Back to sign in</button>}
+          {screen !== 'signin' && <button disabled={busy} onClick={() => go('signin')}>Back to sign in</button>}
         </div>
       </>}
   </section></div>

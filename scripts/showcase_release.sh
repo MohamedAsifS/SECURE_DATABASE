@@ -69,6 +69,7 @@ aws cloudformation deploy --stack-name "$service" --template-file deploy/showcas
   "AppSecretArn=$(output AppSecretArn)" "TunnelSecretArn=$(output TunnelSecretArn)" \
   "AppImage=$image" \
   "BaseUrl=https://mcp.mohamedasifs.tech" "SupabaseProjectUrl=$SUPABASE_PROJECT_URL" \
+  "FrontendUrl=${FRONTEND_URL:-}" \
   "SupabasePublishableKey=$SUPABASE_PUBLISHABLE_KEY" \
   "SupabaseJwtAlgorithm=${SUPABASE_JWT_ALGORITHM:-ES256}" \
   "DesiredCount=${desired/None/0}"

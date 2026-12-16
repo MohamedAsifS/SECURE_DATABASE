@@ -41,6 +41,7 @@ jobs:
       contents: read
       id-token: write
     env:
+      FRONTEND_URL: ${{ vars.FRONTEND_URL }}
       SUPABASE_PROJECT_URL: ${{ vars.SUPABASE_PROJECT_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
       SUPABASE_JWT_ALGORITHM: ${{ vars.SUPABASE_JWT_ALGORITHM }}

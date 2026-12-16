@@ -22,6 +22,10 @@ Parameters:
   BaseUrl:
     Type: String
     AllowedPattern: 'https://mcp\.[a-z0-9.-]+\.[a-z]{2,63}'
+  FrontendUrl:
+    Type: String
+    Default: ''
+    AllowedPattern: '(|https://[a-z0-9.-]+\.[a-z]{2,63})'
   SupabaseProjectUrl:
     Type: String
     AllowedPattern: 'https://[a-z0-9]+\.supabase\.co'
@@ -36,6 +40,9 @@ Parameters:
     Type: Number
     Default: 0
     AllowedValues: [0, 1]
+
+Conditions:
+  HasFrontend: !Not [!Equals [!Ref FrontendUrl, '']]
 
 Resources:
   TaskDefinition:
@@ -55,6 +62,7 @@ Resources:
           Command: [uvicorn, 'app.main:app', --host, '127.0.0.1', --port, '8000']
           Environment:
             - {Name: BASE_URL, Value: !Ref BaseUrl}
+            - !If [HasFrontend, {Name: FRONTEND_URL, Value: !Ref FrontendUrl}, !Ref 'AWS::NoValue']
             - {Name: SUPABASE_PROJECT_URL, Value: !Ref SupabaseProjectUrl}
             - {Name: SUPABASE_PUBLISHABLE_KEY, Value: !Ref SupabasePublishableKey}
             - {Name: SUPABASE_JWT_ALGORITHM, Value: !Ref SupabaseJwtAlgorithm}

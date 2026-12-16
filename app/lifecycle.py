@@ -12,6 +12,7 @@ from starlette.applications import Starlette
 
 from app.auth import VerifiedAccountProvider
 from app.config import Settings, get_settings
+from app.services.browser_auth import BrowserAuth
 from app.services.connections import ConnectionStore
 from app.services.migrations import upgrade_database
 
@@ -24,6 +25,7 @@ class AppServices:
     settings: Settings
     store: ConnectionStore
     auth: SupabaseProvider
+    browser_auth: BrowserAuth
     database_limiter: anyio.CapacityLimiter
 
     async def run_database_operation(self, operation: Callable[..., T], *args: Any) -> T:
@@ -56,7 +58,7 @@ def create_services(settings=None, store=None, auth=None) -> AppServices:
             "Authentication setup failed. Check SUPABASE_PROJECT_URL, BASE_URL "
             "and SUPABASE_JWT_ALGORITHM."
         ) from None
-    return AppServices(settings, store, auth, limiter)
+    return AppServices(settings, store, auth, BrowserAuth(settings, store), limiter)
 
 
 def create_lifespan(services: AppServices, mcp_app: Starlette):

@@ -34,7 +34,8 @@ def register_tools(mcp, store, settings, run):
     async def connect_database() -> dict:
         """Open this URL to securely save or replace your PostgreSQL connection."""
         mcp_user()
-        return {"setup_url": str(settings.base_url).rstrip("/") + "/connect"}
+        origin = settings.frontend_url or settings.base_url
+        return {"setup_url": str(origin).rstrip("/") + "/connect"}
 
     @mcp.tool
     async def connection_status() -> dict:

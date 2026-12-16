@@ -36,6 +36,7 @@ class ConnectionStore:
     def ping(self):
         with self.db.connect() as conn:
             conn.execute(text("SELECT user_id FROM private.database_connections LIMIT 0"))
+            conn.execute(text("SELECT id_hash FROM private.browser_sessions LIMIT 0"))
             conn.execute(text("SELECT private.account_is_verified(NULL::uuid)"))
 
     def account_is_verified(self, user_id: str) -> bool:

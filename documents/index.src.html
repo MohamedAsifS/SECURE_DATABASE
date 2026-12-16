@@ -1,0 +1,1044 @@
+<!doctype html><html lang="en" data-register="blueprint"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Secure Database · Local field guide</title><link rel="stylesheet" href="kit.css" data-ve-kit><style>
+:root{--bg:#f7f8fa;--surface:#fff;--text:#18232e;--text-dim:#536271;--accent:#126e73;--border:#dce2e7;--border-bright:#85949c;--font-body:"Segoe UI",Tahoma,sans-serif;--font-display:Georgia,serif;--font-mono:Consolas,monospace;color-scheme:light}
+html[data-mode="dark"]{--bg:#141c24;--surface:#1c2732;--text:#e3eaf0;--text-dim:#abbac6;--accent:#79cfcc;--border:#35444f;--border-bright:#839ba9;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 var(--font-body)}a{color:var(--accent)}button,input{font:inherit}button{cursor:pointer}button,a,input,summary{outline-offset:4px}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--accent)}.skip{position:fixed;top:-90px;left:20px;z-index:20;background:var(--surface);padding:12px}.skip:focus{top:12px}
+.sidebar{position:fixed;inset:0 auto 0 0;width:264px;border-right:1px solid var(--border);background:var(--surface);padding:28px 20px;overflow:auto;z-index:5}.brand{font-weight:700;font-size:19px;letter-spacing:-.5px}.brand small{display:block;font:11px var(--font-mono);letter-spacing:1.5px;color:var(--text-dim);margin:5px 0 24px}.nav-group{margin:24px 0 8px;text-transform:uppercase;font:11px var(--font-mono);letter-spacing:1.4px;color:var(--text-dim)}.sidebar nav a{display:block;text-decoration:none;font-size:14px;padding:7px 10px;color:var(--text-dim);border-radius:5px}.sidebar nav a:hover,.sidebar nav a[aria-current="page"]{background:var(--bg);color:var(--accent)}.sidebar nav a[aria-current="page"]{font-weight:700}.local-label{margin-top:30px;padding-top:15px;border-top:1px solid var(--border);font:11px/1.7 var(--font-mono);color:var(--text-dim)}
+.topbar{margin-left:264px;padding:15px 42px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:center;background:var(--surface)}.topbar input{width:min(470px,100%);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:9px 13px;color:var(--text)}.topbar button,.copy{border:1px solid var(--border);border-radius:5px;background:var(--surface);color:var(--text);padding:7px 12px;white-space:nowrap}.topbar .spacer{flex:1}.menu-toggle{display:none}main{margin:0 0 0 264px!important;width:auto!important;max-width:none!important;padding:25px 48px 80px!important}.breadcrumb{font-size:12px;color:var(--text-dim);margin:8px 0 30px}.page{max-width:1100px;margin:0 auto}.page[hidden]{display:none!important}header{margin-bottom:30px}h1{font:normal clamp(32px,4vw,49px)/1.12 var(--font-display);letter-spacing:-1.2px;margin:10px 0 18px}h2{font-size:23px;line-height:1.3;letter-spacing:-.4px;margin:34px 0 13px}h3{font-size:18px}.eyebrow{text-transform:uppercase;font:11px var(--font-mono);letter-spacing:1.7px;color:var(--accent)}.lead{font-size:18px;color:var(--text-dim);max-width:76ch}p{max-width:78ch}li{margin:10px 0;padding-left:5px;max-width:85ch}code{font-family:var(--font-mono);font-size:.87em;overflow-wrap:anywhere}figure{margin:25px 0;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}figcaption{font-size:13px;color:var(--text-dim);margin-top:14px}.frame{background:none!important;border:0!important}.quick-links{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:24px 0}.quick-links a{border-bottom:1px solid var(--border);padding:15px 0;text-decoration:none;font-size:14px;font-weight:600}.quick-links span{float:right}.note{padding:20px 24px;margin:24px 0;background:var(--surface);border:1px solid var(--border);border-radius:6px}.note strong{font-size:14px}.note p{margin:7px 0 0;font-size:14px;color:var(--text-dim)}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:38px}.two-col h2{margin-top:10px}.console-path{font:14px/1.7 var(--font-mono);padding:18px 22px;border:1px dashed var(--border-bright);border-radius:6px;overflow-wrap:anywhere}.table-wrap{overflow:auto;margin:20px 0}table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;font:11px var(--font-mono);text-transform:uppercase;letter-spacing:.7px;color:var(--text-dim);background:var(--surface)}td,th{padding:16px;border-bottom:1px solid var(--border);vertical-align:top}td:first-child{font-weight:600;min-width:150px}td{min-width:170px}.step{padding:26px 0;border-top:1px solid var(--border);margin-top:30px}.step-label{font:11px var(--font-mono);letter-spacing:1px;color:var(--accent)}.step h2{margin-top:8px}.timeline section{display:grid;grid-template-columns:190px 1fr;gap:24px;padding:24px 0;border-top:1px solid var(--border)}.timeline time{font:12px/1.8 var(--font-mono);color:var(--text-dim)}.timeline h2{margin:8px 0;font-size:20px}.badge{font:10px var(--font-mono);text-transform:uppercase;letter-spacing:.5px;color:var(--accent)}.timeline p{font-size:14px;margin:0}.codebox{position:relative;margin:14px 0}.codebox pre{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:45px 20px 20px;overflow:auto;font:12px/1.75 var(--font-mono);max-height:550px;white-space:pre}.codebox code{font:inherit;overflow-wrap:normal}.copy{position:absolute;right:9px;top:9px;font-size:11px;padding:4px 9px}details{border-bottom:1px solid var(--border);padding:13px 0}summary{cursor:pointer;font-size:14px;font-weight:600;padding:5px 0}.source-file{margin-top:50px}.source-file>h2{font-family:var(--font-mono);font-size:18px;overflow-wrap:anywhere}.results a{display:block;padding:18px 0;border-bottom:1px solid var(--border);text-decoration:none}.results small{display:block;color:var(--text-dim);font-size:13px;font-weight:normal}.page-footer{max-width:1100px;margin:45px auto 0;padding-top:20px;border-top:1px solid var(--border);font:11px var(--font-mono);color:var(--text-dim)}#toast{position:fixed;bottom:20px;right:20px;background:var(--text);color:var(--bg);padding:10px 18px;border-radius:5px;z-index:20}#toast:empty{display:none}
+@media(max-width:1000px){.sidebar{width:225px}main{margin-left:225px!important;padding:25px!important}.topbar{margin-left:225px;padding:14px 25px}.quick-links{grid-template-columns:1fr}.two-col{grid-template-columns:1fr;gap:5px}}
+main,.page,figure,.frame,.table-wrap,.codebox{min-width:0}.page header{padding:0;max-width:none}.frame{max-width:100%;overflow:auto}.page figure{max-width:100%}
+@media(max-width:720px){html,body{width:100%;max-width:100vw;overflow-x:hidden!important}main#content{max-width:100vw!important;min-width:0!important}.page{max-width:100%!important;min-width:0!important;padding-inline:0!important}.page .frame{overflow-x:auto!important}.page .frame svg{width:100%;min-width:800px!important;height:auto!important}.sidebar{display:none;top:68px;width:270px}.sidebar.open{display:block}.menu-toggle{display:block}.topbar{margin-left:0;padding:12px;position:sticky;top:0;z-index:6}.topbar input{min-width:0}.topbar .spacer,.print-button{display:none}main{margin-left:0!important;width:100%!important;padding:22px 18px!important}.timeline section{grid-template-columns:1fr;gap:6px}h1{font-size:34px}.note{padding:16px}figure{padding:10px}.breadcrumb{margin-bottom:20px}.quick-links{gap:5px}}
+@media print{.sidebar,.topbar,.breadcrumb,.copy,#toast,.skip,.page-footer{display:none!important}main{margin:0!important;padding:0!important}.page[hidden]{display:block!important}.page{break-before:page}#overview{break-before:auto}#search-results{display:none!important}body{background:#fff!important;color:#111!important}figure,.note,pre{break-inside:avoid}.codebox pre{max-height:none;white-space:pre-wrap}details>*{display:block!important}a{color:#111}.timeline section{break-inside:avoid}}
+</style></head><body><a class="skip" href="#content">Skip to content</a><aside class="sidebar" id="navigation"><div class="brand">Secure Database<small>DEPLOYMENT FIELD GUIDE</small></div><nav aria-label="Guide sections"><div class="nav-group">Start here</div><a href="#overview">Overview</a><div class="nav-group">Understand</div><a href="#services">Meet the services</a><div class="nav-group">Services</div><a href="#cloudformation">CloudFormation</a><a href="#ecs">ECS & Fargate</a><a href="#ecr">Amazon ECR</a><a href="#iam">IAM & GitHub OIDC</a><a href="#secrets">Secrets Manager</a><a href="#logs">CloudWatch Logs</a><a href="#network">VPC & networking</a><a href="#budgets">AWS Budgets</a><a href="#cloudflare">Cloudflare Tunnel</a><a href="#supabase">Supabase</a><a href="#github">GitHub Actions</a><div class="nav-group">Understand</div><a href="#flows">Follow a request and a release</a><div class="nav-group">Runbook</div><a href="#walkthrough">Deploy from the console</a><div class="nav-group">Evidence</div><a href="#history">What actually happened</a><div class="nav-group">Runbook</div><a href="#operations">Operate and recover</a><a href="#troubleshooting">When something fails</a><div class="nav-group">Reference</div><a href="#source">Read the configuration</a><a href="#reference">References & glossary</a></nav><div class="local-label">LOCAL DOCUMENTATION<br>Evidence snapshot · 11 Dec 2026<br>Mumbai · Account …4480</div></aside><div class="topbar"><button class="menu-toggle" aria-controls="navigation" aria-expanded="false">Menu</button><input id="search" type="search" aria-label="Search all guide content" placeholder="Search services, steps, YAML…  /"><span class="spacer"></span><button id="theme">Dark</button><button class="print-button">Print guide</button></div><main id="content" tabindex="-1"><div class="breadcrumb">Secure Database / <span id="crumb">Overview</span></div><article id="overview" class="page"><header><p class="eyebrow">Start here</p><h1>Your deployment, explained.</h1><p class="lead">A local field guide to Secure Database. Learn the design, follow the console steps, and understand the evidence.</p></header><figure><ve-flow label="Cloudflare carries public requests into the task; the app reaches Supabase and the user database outbound."><ve-node id="client" at="1 1" sub="Browser or agent">MCP client</ve-node><ve-node id="edge" at="2 1" sub="Public HTTPS">Cloudflare</ve-node><ve-node id="tunnel" at="3 1" sub="Inside ECS task">cloudflared</ve-node><ve-node id="app" at="3 2" sub="127.0.0.1:8000">FastAPI / MCP</ve-node><ve-node id="supabase" at="2 2" sub="Auth + storage">Supabase</ve-node><ve-node id="target" at="3 3" sub="PostgreSQL + TLS">User database</ve-node><ve-edge from="client" to="edge" label="requests"/><ve-edge from="edge" to="tunnel" label="tunnels"/><ve-edge from="tunnel" to="app" label="forwards"/><ve-edge from="app" to="supabase" label="verifies"/><ve-edge from="app" to="target" label="reads"/></ve-flow><figcaption>Cloudflare carries public requests into the task; the app reaches Supabase and the user database outbound.</figcaption></figure><div class="quick-links"><a href="#walkthrough">Deploy step by step <span>→</span></a><a href="#services">Understand each service <span>→</span></a><a href="#history">See what happened <span>→</span></a></div><aside class="note"><strong>AWS snapshot · December 11, 2026</strong><p>Account ending <b>4480</b> · Mumbai <code>ap-south-1</code>. One running task; task revision 2; ECS rollout completed. These are observed values, not live status.</p></aside><h2>Read the evidence correctly</h2><div class="table-wrap"><table><thead><tr><th>Label</th><th>Meaning</th></tr></thead><tbody><tr><td>Verified AWS</td><td>A read-only AWS API response confirmed it at inspection time.</td></tr><tr><td>Repository</td><td>The working tree or Git history defines it. It may differ from deployed state.</td></tr><tr><td>Explanation</td><td>A description of how the design works, not proof of a historical action.</td></tr></tbody></table></div><p>This guide is private local documentation. It contains no login, database connection, or AWS execution controls. Console links open external sites; code copy buttons only copy text.</p><h2>The three databases people often confuse</h2><div class="table-wrap"><table><thead><tr><th>Component</th><th>What it stores</th></tr></thead><tbody><tr><td>Supabase Auth</td><td>Accounts, sign-in state, and OAuth authorization.</td></tr><tr><td>Supabase PostgreSQL private schema</td><td>Encrypted connection records, keyed by verified user ID.</td></tr><tr><td>User-provided PostgreSQL</td><td>The business data that MCP tools query. It is separate from connection storage.</td></tr></tbody></table></div></article><article id="services" class="page"><header><p class="eyebrow">Understand</p><h1>Meet the services</h1><p class="lead">Each component has one job. AWS hosts the containers; Cloudflare, GitHub and Supabase provide separate supporting services.</p></header><div class="table-wrap"><table><thead><tr><th>Service</th><th>Job</th><th>Go deeper</th></tr></thead><tbody><tr><td>CloudFormation</td><td>Infrastructure as code</td><td><a href="#cloudformation">What, why & console steps →</a></td></tr><tr><td>ECS & Fargate</td><td>Container orchestration and compute</td><td><a href="#ecs">What, why & console steps →</a></td></tr><tr><td>Amazon ECR</td><td>Container image registry</td><td><a href="#ecr">What, why & console steps →</a></td></tr><tr><td>IAM & GitHub OIDC</td><td>Identity and permissions</td><td><a href="#iam">What, why & console steps →</a></td></tr><tr><td>Secrets Manager</td><td>Runtime secret delivery</td><td><a href="#secrets">What, why & console steps →</a></td></tr><tr><td>CloudWatch Logs</td><td>Operational evidence</td><td><a href="#logs">What, why & console steps →</a></td></tr><tr><td>VPC & networking</td><td>Outbound connectivity</td><td><a href="#network">What, why & console steps →</a></td></tr><tr><td>AWS Budgets</td><td>Spending notifications</td><td><a href="#budgets">What, why & console steps →</a></td></tr><tr><td>Cloudflare Tunnel</td><td>External edge and connector</td><td><a href="#cloudflare">What, why & console steps →</a></td></tr><tr><td>Supabase</td><td>External authentication and storage</td><td><a href="#supabase">What, why & console steps →</a></td></tr><tr><td>GitHub Actions</td><td>External release automation</td><td><a href="#github">What, why & console steps →</a></td></tr></tbody></table></div><aside class="note"><strong>Not part of this deployment</strong><p>The templates do not provision RDS, Lambda, API Gateway, an Application Load Balancer, a NAT gateway, Route 53, or an EC2 server. The database is in Supabase; the public route is in Cloudflare.</p></aside></article><article id="cloudformation" class="page"><header><p class="eyebrow">Services</p><h1>CloudFormation</h1><p class="lead">Infrastructure as code</p></header><div class="two-col"><section><h2>What is it?</h2><p>Creates and updates AWS resources from YAML, while tracking their dependencies and status.</p></section><section><h2>Why is it here?</h2><p>Two stacks separate long-lived infrastructure from image and service releases. This makes updates repeatable and reviewable.</p></section></div><h2>Find it in the console</h2><div class="console-path">CloudFormation → Stacks → secure-database-showcase → Resources, Outputs, Events</div><p>Select Mumbai, open each stack, inspect Resources for physical names, Outputs for values passed to the release script, and Events for success or failure. Do not create duplicates manually.</p><h2>Settings in this project</h2><p>The foundation owns network, roles, ECR, secrets, logs and budget. The service stack owns the serving task definition and ECS service.</p><aside class="note"><strong>What we verified</strong><p>Both stacks were UPDATE_COMPLETE. The service stack also records a failed cleanup of an old task definition.</p></aside><h2>Trace it to the source</h2><p><a href="#source">deploy/showcase/foundation.yaml + service.yaml</a></p><p><a href="https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-console-create-stack.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="ecs" class="page"><header><p class="eyebrow">Services</p><h1>ECS & Fargate</h1><p class="lead">Container orchestration and compute</p></header><div class="two-col"><section><h2>What is it?</h2><p>ECS maintains the requested number of tasks. Fargate supplies the machines without you managing EC2 servers. A task definition is the versioned recipe; a task is one running copy; a service keeps copies alive.</p></section><section><h2>Why is it here?</h2><p>A small containerized application can run with a Cloudflare sidecar, without a load balancer or managed virtual machine.</p></section></div><h2>Find it in the console</h2><div class="console-path">ECS → Clusters → secure-database-showcase-Cluster-UZAt1YJCe869 → Services → secure-database-showcase-service</div><p>Open Tasks to inspect current containers; open Deployments for rollout status; open Task definition revision 2 to inspect command, health check and log settings.</p><h2>Settings in this project</h2><p>Linux AMD64; 256 CPU units (0.25 vCPU); 1024 MiB memory for the whole task; Fargate platform 1.4.0; desired count 0 or 1.</p><aside class="note"><strong>What we verified</strong><p>Verified desired=1, running=1, pending=0. Deployment completed. This is not an end-to-end OAuth test.</p></aside><h2>Trace it to the source</h2><p><a href="#source">deploy/showcase/service.yaml</a></p><p><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/getting-started-fargate.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="ecr" class="page"><header><p class="eyebrow">Services</p><h1>Amazon ECR</h1><p class="lead">Container image registry</p></header><div class="two-col"><section><h2>What is it?</h2><p>Stores built application images. A tag is a readable label; a digest identifies exact image content.</p></section><section><h2>Why is it here?</h2><p>The release can select an immutable build and roll back to a known digest. Fargate pulls the image from this private registry.</p></section></div><h2>Find it in the console</h2><div class="console-path">ECR → Private registry → Repositories → secure-database-showcase-repository-prgbwkajovoc → Images</div><p>Choose an image tag, inspect its digest, push time and scan findings. Compare the digest with ECS task definition → app image.</p><h2>Settings in this project</h2><p>Immutable git-&lt;commit&gt; tags; scan on push; repository retained when the stack is removed. Serving uses an @sha256 digest.</p><aside class="note"><strong>What we verified</strong><p>The live app digest matched the image tagged git-d55ef33822cce40fb7faebe1e9159ba314a19812. Untagged entries are not automatically failed releases.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml Repository; showcase_release.sh</a></p><p><a href="https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="iam" class="page"><header><p class="eyebrow">Services</p><h1>IAM & GitHub OIDC</h1><p class="lead">Identity and permissions</p></header><div class="two-col"><section><h2>What is it?</h2><p>IAM roles grant permissions to a trusted caller. OIDC lets GitHub obtain temporary AWS credentials for a matching workflow identity.</p></section><section><h2>Why is it here?</h2><p>GitHub can release without storing AWS access keys. Separate execution roles limit which secrets serving and migration tasks receive.</p></section></div><h2>Find it in the console</h2><div class="console-path">IAM → Roles → search secure-database-showcase; IAM → Identity providers → token.actions.githubusercontent.com</div><p>Open Trust relationships to inspect who can assume each role. Open Permissions to inspect actions and resource scopes. The ECS execution role is used by ECS to pull images, inject secrets and write logs; it is not an application task role.</p><h2>Settings in this project</h2><p>GitHubReleaseRole trusts the configured repository main-branch subject and sts.amazonaws.com audience. ServingExecutionRole reads app and tunnel secrets; MigrationExecutionRole reads only migration secret.</p><aside class="note"><strong>What we verified</strong><p>A recorded cleanup failure denied ecs:DeregisterTaskDefinition. A policy statement existing in local YAML does not prove a successful live permission check.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml IAM resources</a></p><p><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="secrets" class="page"><header><p class="eyebrow">Services</p><h1>Secrets Manager</h1><p class="lead">Runtime secret delivery</p></header><div class="two-col"><section><h2>What is it?</h2><p>Stores sensitive settings separately from the image and repository. ECS injects referenced values when a task starts.</p></section><section><h2>Why is it here?</h2><p>Database passwords, encryption key and tunnel token must not be embedded in YAML or GitHub variables.</p></section></div><h2>Find it in the console</h2><div class="console-path">Secrets Manager → Secrets → filter secure-database-showcase/</div><p>Inspect name and metadata. For an intentional value update, open Overview → Secret value → Retrieve secret value → Edit; save privately. A running task does not automatically reload an updated value.</p><h2>Settings in this project</h2><p>app: JSON with SESSION_DATABASE_URL and SESSION_ENCRYPTION_SECRET. migration: raw owner URL. tunnel: raw tunnel token. All are retained by the template.</p><aside class="note"><strong>What we verified</strong><p>Secret ARNs were observed in stack outputs; values were not read. Never paste the real values into this guide.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml secrets; service.yaml Secrets</a></p><p><a href="https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret-value.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="logs" class="page"><header><p class="eyebrow">Services</p><h1>CloudWatch Logs</h1><p class="lead">Operational evidence</p></header><div class="two-col"><section><h2>What is it?</h2><p>Collects output from application, tunnel and migration containers. Logs help explain startup and release failures.</p></section><section><h2>Why is it here?</h2><p>Central logs remain available after a container stops, within the retention window.</p></section></div><h2>Find it in the console</h2><div class="console-path">CloudWatch → Logs → Log groups → /ecs/secure-database-showcase → Log streams</div><p>Filter streams by prefix and newest event time. Open the relevant stream. For migration failures, use the task ID printed by the release script to locate release/migration/&lt;task-id&gt;.</p><h2>Settings in this project</h2><p>Seven-day retention in the template. serve/app and serve/cloudflared prefixes for serving; release/migration for one-off upgrades.</p><aside class="note"><strong>What we verified</strong><p>Log configuration was verified on task revision 2. Historical log contents were not reviewed for this snapshot. Logs may include user information; inspect them privately.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml Logs; service.yaml LogConfiguration</a></p><p><a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="network" class="page"><header><p class="eyebrow">Services</p><h1>VPC & networking</h1><p class="lead">Outbound connectivity</p></header><div class="two-col"><section><h2>What is it?</h2><p>The VPC is an isolated network. A subnet allocates task addresses. A route table sends internet traffic to an attached internet gateway. The task security group filters traffic.</p></section><section><h2>Why is it here?</h2><p>The task needs outbound access for ECR, secrets, logs, Supabase, target databases and the Cloudflare connection. A public IPv4 avoids a NAT gateway in this showcase design.</p></section></div><h2>Find it in the console</h2><div class="console-path">VPC → Your VPCs; Subnets; Route tables; Internet gateways; Security groups. Match IDs from foundation Outputs.</div><p>Open the task Networking details, follow subnet and security-group links, then inspect Routes, Inbound rules and Outbound rules. Subnet automatic public IP mapping is false; ECS explicitly enables a task public IP.</p><h2>Settings in this project</h2><p>10.42.0.0/16 VPC, 10.42.0.0/24 subnet; 0.0.0.0/0 route to internet gateway; task AssignPublicIp ENABLED; no security-group ingress; outbound TCP ports 1–65535.</p><aside class="note"><strong>What we verified</strong><p>The running deployment references the expected subnet and security group with public IP enabled. Detailed rule values here come from repository configuration.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml network resources; service.yaml AwsvpcConfiguration</a></p><p><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="budgets" class="page"><header><p class="eyebrow">Services</p><h1>AWS Budgets</h1><p class="lead">Spending notifications</p></header><div class="two-col"><section><h2>What is it?</h2><p>Tracks spending against configured thresholds and sends email alerts. It does not cap spending.</p></section><section><h2>Why is it here?</h2><p>A small showcase still incurs compute, IPv4, storage, logs and secrets charges. Alerts help you notice usage.</p></section></div><h2>Find it in the console</h2><div class="console-path">Billing and Cost Management → Budgets → secure-database-showcase-account-cost</div><p>Open the budget, confirm notification email, scope, threshold type and current spend. Use Cost Explorer grouped by Service to investigate actual charges.</p><h2>Settings in this project</h2><p>Monthly COST budget of $20; actual-spend alerts above $10 and $20; credits excluded; no project filter, so this is account-wide.</p><aside class="note"><strong>What we verified</strong><p>Budget design is from YAML. Current spending and email delivery were not verified. No exact monthly bill is claimed.</p></aside><h2>Trace it to the source</h2><p><a href="#source">foundation.yaml Budget</a></p><p><a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="cloudflare" class="page"><header><p class="eyebrow">Services</p><h1>Cloudflare Tunnel</h1><p class="lead">External edge and connector</p></header><div class="two-col"><section><h2>What is it?</h2><p>The cloudflared container establishes an outbound connection to Cloudflare. Cloudflare routes the public hostname through that connection to the app.</p></section><section><h2>Why is it here?</h2><p>The app can bind to loopback and need no inbound security-group rule or AWS load balancer.</p></section></div><h2>Find it in the console</h2><div class="console-path">Cloudflare dashboard → Networking → Tunnels → your named tunnel → Routes</div><p>Check connector health and hostname route. Both containers share the ECS task network, so localhost reaches the app. Never enter the ECS public IP as this route target.</p><h2>Settings in this project</h2><p>Published application mcp.mohamedasifs.tech → http://127.0.0.1:8000. Connector uses HTTP/2 and a digest-pinned image.</p><aside class="note"><strong>What we verified</strong><p>ECS command and dependency were verified. Cloudflare dashboard state and DNS records were not independently inspected.</p></aside><h2>Trace it to the source</h2><p><a href="#source">service.yaml cloudflared; deploy/showcase/README.md</a></p><p><a href="https://developers.cloudflare.com/tunnel/get-started/" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="supabase" class="page"><header><p class="eyebrow">Services</p><h1>Supabase</h1><p class="lead">External authentication and storage</p></header><div class="two-col"><section><h2>What is it?</h2><p>Supabase authenticates users and stores encrypted database connection records in PostgreSQL. The app checks tokens and the current verified-account decision.</p></section><section><h2>Why is it here?</h2><p>The hosted service needs durable user-owned connections and browser OAuth; local SQLite is not used.</p></section></div><h2>Find it in the console</h2><div class="console-path">Supabase project → Authentication; Project Connect dialog; SQL Editor</div><p>Verify Auth settings and Site URL. Keep private schema out of Data API exposure. Use the Connect dialog for direct or session-pooler URLs. The migration creates a login role but does not set its password.</p><h2>Settings in this project</h2><p>Email verification; OAuth server with dynamic registration; /oauth/consent; ES256 default or RS256 matching project; owner URL for migration, restricted mcp_backend URL for runtime.</p><aside class="note"><strong>What we verified</strong><p>Configuration and migrations were inspected in the repository. Supabase account settings and live schema were not inspected.</p></aside><h2>Trace it to the source</h2><p><a href="#source">app/auth.py; app/migrations; app/config.py</a></p><p><a href="https://supabase.com/docs/guides/auth/oauth-server" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="github" class="page"><header><p class="eyebrow">Services</p><h1>GitHub Actions</h1><p class="lead">External release automation</p></header><div class="two-col"><section><h2>What is it?</h2><p>Runs tests, builds and uploads the image, starts the migration task and updates the service stack.</p></section><section><h2>Why is it here?</h2><p>Repeatable releases connect a Git commit to an image digest and a deployed task revision.</p></section></div><h2>Find it in the console</h2><div class="console-path">GitHub repository → Actions → Secure Database showcase; Settings → Secrets and variables → Actions → Variables</div><p>Open verify and release job logs. Confirm the commit SHA and successful migration before comparing the ECS image digest. Configure Variables, not plaintext secrets in workflow YAML.</p><h2>Settings in this project</h2><p>Pull requests verify only. Main push or manual dispatch can release after checks, if AWS_ROLE_ARN is set. OIDC uses id-token: write. Releases queue instead of cancelling one another.</p><aside class="note"><strong>What we verified</strong><p>Repository workflow and AWS image tags were verified. GitHub workflow logs were not independently fetched.</p></aside><h2>Trace it to the source</h2><p><a href="#source">showcase.yml; showcase_release.sh</a></p><p><a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws" target="_blank" rel="noreferrer">Official reference ↗</a></p></article><article id="flows" class="page"><header><p class="eyebrow">Understand</p><h1>Follow a request and a release</h1><p class="lead">The control plane deploys the app. The request path uses the app. They have different identities and secrets.</p></header><h2>A release moves one digest through the pipeline</h2><figure><ve-flow label="A failed migration stops the release before the serving stack update."><ve-node id="git" at="1 1" sub="Verify first">GitHub main</ve-node><ve-node id="registry" at="2 1" sub="Commit → digest">ECR image</ve-node><ve-node id="migration" at="3 1" sub="Owner URL only">Migration task</ve-node><ve-node id="stack" at="3 2" sub="New task recipe">Service stack</ve-node><ve-node id="serve" at="2 2" sub="Restricted DB role">Serving task</ve-node><ve-node id="ready" at="1 2" sub="App HEALTHY first">Tunnel ready</ve-node><ve-edge from="git" to="registry" label="build / push"/><ve-edge from="registry" to="migration" label="run upgrade"/><ve-edge from="migration" to="stack" label="exit 0"/><ve-edge from="stack" to="serve" label="replaces"/><ve-edge from="serve" to="ready" label="health gate"/></ve-flow><figcaption>A failed migration stops the release before the serving stack update.</figcaption></figure><p>The script reuses an existing immutable commit tag if present. Otherwise it builds Linux AMD64 and pushes it. It waits for the migration task to stop and requires exit code 0. It preserves the current desired task count; a new service starts at 0.</p><h2>A user connects without sending passwords to the MCP tool</h2><figure><ve-flow label="Tokens establish identity; encrypted connection records select the database; SQL guardrails constrain reads."><ve-node id="browser" at="1 1" sub="Sign in + consent">User browser</ve-node><ve-node id="auth" at="2 1" sub="Issues user token">Supabase Auth</ve-node><ve-node id="api" at="3 1" sub="Validates caller">API / FastMCP</ve-node><ve-node id="store" at="3 2" sub="Encrypted record">Private storage</ve-node><ve-node id="query" at="2 2" sub="SQL + time limits">Query guardrails</ve-node><ve-node id="db" at="1 2" sub="Read-only role">Target Postgres</ve-node><ve-edge from="browser" to="auth" label="signs in"/><ve-edge from="auth" to="api" label="bearer token"/><ve-edge from="api" to="store" label="user-scoped"/><ve-edge from="store" to="query" label="credentials"/><ve-edge from="query" to="db" label="TLS query"/></ve-flow><figcaption>Tokens establish identity; encrypted connection records select the database; SQL guardrails constrain reads.</figcaption></figure><p>connect_database returns a browser URL. The signed-in user saves database credentials through PUT /api/connection. The app encrypts them and associates them with the verified token subject. Tool calls load that record, validate the destination and execute bounded read-only work. Disconnect deletes the stored connection; already-running queries may finish within their timeout.</p><h2>Startup is a sequence of gates</h2><div class="table-wrap"><table><thead><tr><th>Stage</th><th>Local default</th><th>AWS serving task</th></tr></thead><tbody><tr><td>Configuration</td><td>Read .env and validate settings</td><td>Read environment and injected secrets</td></tr><tr><td>Authentication</td><td>Configure token verifier</td><td>Same; user tokens are checked on requests</td></tr><tr><td>Migration</td><td>Run pending Alembic revisions</td><td>Skip: separate release task already upgrades</td></tr><tr><td>Storage</td><td>Check private storage access</td><td>Same: fail startup if inaccessible</td></tr><tr><td>Ready</td><td>Start MCP lifespan</td><td>/ready gates cloudflared startup</td></tr></tbody></table></div><aside class="note"><strong>Network boundary</strong><p>Public HTTPS terminates at Cloudflare. The connector carries traffic into the task, then forwards HTTP over loopback. Outbound TCP access is broad in the template; no-ingress is not a complete egress policy. Application destination checks and a least-privilege target database role remain important.</p></aside></article><article id="walkthrough" class="page"><header><p class="eyebrow">Runbook</p><h1>Deploy from the console</h1><p class="lead">What to click, what to enter, why it matters, and how you know it worked.</p></header><aside class="note"><strong>Use this as a runbook, not a replay button</strong><p>The existing account already has both stacks. Inspect and update them instead of creating duplicates. These steps describe a fresh setup plus the existing-deployment path. Console labels can change; official references are linked on each service page.</p></aside><section class="step"><div class="step-label">STEP 1</div><h2>Choose the account and region</h2><p><b>Why:</b> Resources and history are regional.</p><ol><li>Sign into the AWS Console for account ending <b>4480</b>. Select <b>Asia Pacific (Mumbai) / ap-south-1</b> in the region selector.</li><li>Open CloudFormation → Stacks. Look for <code>secure-database-showcase</code> and <code>secure-database-showcase-service</code>.</li><li>For a fresh account, use an authorized deployment identity with permissions to create the template resources. For normal operations use an appropriate IAM identity; this inspection session used an existing root sign-in, not a required application setup step.</li></ol><aside class="note"><strong>Expected result</strong><p>You know whether this is an existing deployment or a fresh installation. Account and region match before any change.</p></aside></section><section class="step"><div class="step-label">STEP 2</div><h2>Prepare Supabase</h2><p><b>Why:</b> Authentication and connection storage must exist before the app can become ready.</p><ol><li>Open your Supabase project → Authentication. Enable email/password signup and email confirmation; disable anonymous sign-ins. Set a minimum password length of eight characters and configure SMTP for public email delivery.</li><li>In email templates, include <code>{{ .Token }}</code> in signup-confirmation and password-reset messages. The app supports codes of 6–10 digits.</li><li>Enable the OAuth server and dynamic client registration. Set Site URL to <code>https://mcp.mohamedasifs.tech</code> and Authorization Path to <code>/oauth/consent</code>. Verify whether signing uses ES256 or RS256.</li><li>From Connect, prepare an owner PostgreSQL connection using a direct endpoint or session pooler with TLS, not the transaction pooler. Use the <code>postgresql+psycopg://</code> scheme and <code>?sslmode=require</code> or <code>verify-full</code>. URL-encode special characters in passwords.</li><li>For a fresh database, run the repository migrations once using the owner URL before configuring the runtime role password. The local command is shown below; keep the owner URL only in your local private .env. Alternatively, let the first CI migration create the role with the service still at zero, then set its password before starting the service.</li><li>In Supabase SQL Editor, set a unique password for <code>mcp_backend</code> after the migration creates it. Do not change the owner password as a substitute. Prepare SESSION_DATABASE_URL using that role; for session-pooler usernames follow Supabase’s custom-role format for your project.</li><li>Preserve the existing encryption secret when moving an existing deployment. For a new installation generate a random secret of at least 32 characters, store it privately and back it up. Never generate a replacement just to fix startup.</li></ol><aside class="note"><strong>Expected result</strong><p>You have the public project URL/key, the private owner URL, the restricted runtime URL, and a stable encryption secret. No service-role API key is required.</p></aside></section><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>uv sync
+# Fresh setup only: copy .env.example to .env if no .env exists.
+# Set MIGRATION_DATABASE_URL privately before running this command.
+uv run alembic upgrade head</code></pre></div><p>In the SQL Editor, replace the placeholder in this statement with your own password. Keep the statement and its value private.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>ALTER ROLE mcp_backend WITH PASSWORD &#x27;YOUR_UNIQUE_PASSWORD&#x27;;</code></pre></div><section class="step"><div class="step-label">STEP 3</div><h2>Create or update the foundation</h2><p><b>Why:</b> One template creates the shared infrastructure in a controlled dependency order.</p><ol><li>Open IAM → Identity providers. Check whether <code>token.actions.githubusercontent.com</code> already exists. Use <code>ReuseGitHubProvider=true</code> if it does.</li><li>Fresh setup: CloudFormation → Create stack → With new resources (standard) → Choose an existing template → Upload a template file. Select <code>deploy/showcase/foundation.yaml</code>, then Next.</li><li>Set stack name <code>secure-database-showcase</code>. Enter your BudgetEmail. Confirm GitHubSubject matches the exact OIDC subject emitted by this repository on main. The provided default includes immutable repository/owner IDs; do not substitute a guessed subject.</li><li>Review stack options and the change summary. Acknowledge IAM resource creation, then Submit. Wait for CREATE_COMPLETE. On failure, inspect Events before retrying.</li><li>Existing setup: select the foundation stack → Update → Make a direct update → Replace current template → Upload the intended YAML. Preserve parameters, review changes and IAM capability acknowledgment, then submit only the intended update.</li><li>Open Outputs. Record RoleArn, Cluster, RepositoryName/Uri, PublicSubnet, TaskSecurityGroup, Logs, execution-role ARNs and secret ARNs. These are references, not secret values.</li></ol><aside class="note"><strong>Expected result</strong><p>Foundation reaches CREATE_COMPLETE or UPDATE_COMPLETE. Its resources exist and Outputs provides release inputs.</p></aside></section><section class="step"><div class="step-label">STEP 4</div><h2>Create the Cloudflare route</h2><p><b>Why:</b> The public hostname needs a connector and an origin target.</p><ol><li>In Cloudflare select the account that owns <code>mohamedasifs.tech</code>. Go to Networking → Tunnels. Create a named cloudflared tunnel, or select the existing tunnel.</li><li>Obtain the connector token from its installation/setup screen. Keep it private; ECS uses the token, so you do not need a second local connector.</li><li>Under Routes choose Add route → Published application. Set hostname <code>mcp.mohamedasifs.tech</code> and Service URL <code>http://127.0.0.1:8000</code>. Save.</li><li>Preserve unrelated DNS and mail records. If the hostname already exists, inspect its current tunnel mapping before replacing it. Connector offline is expected until the ECS service runs.</li></ol><aside class="note"><strong>Expected result</strong><p>The hostname points to the intended named tunnel and its origin is the task’s localhost app.</p></aside></section><section class="step"><div class="step-label">STEP 5</div><h2>Fill the three existing secrets</h2><p><b>Why:</b> ECS needs runtime values; CloudFormation creates only the secret containers.</p><ol><li>In Mumbai open Secrets Manager → Secrets. Select <code>secure-database-showcase/app</code>. Use the Secret value section to set/edit the value as JSON with exactly <code>SESSION_DATABASE_URL</code> and <code>SESSION_ENCRYPTION_SECRET</code>. For an empty secret, use the console’s Set secret value action if offered.</li><li>Set <code>secure-database-showcase/migration</code> to the raw owner connection URL as plaintext, not a JSON object.</li><li>Set <code>secure-database-showcase/tunnel</code> to the raw Cloudflare tunnel token as plaintext.</li><li>Save each privately. Do not put these values in GitHub Variables or the YAML. Keep existing encryption key and database credentials when migrating a working service.</li></ol><aside class="note"><strong>Expected result</strong><p>Three named secrets have values. Serving can receive app/tunnel settings; the migration task can receive only the owner URL.</p></aside></section><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>{
+  &quot;SESSION_DATABASE_URL&quot;: &quot;postgresql+psycopg://mcp_backend:URL_ENCODED_PASSWORD@HOST:5432/postgres?sslmode=require&quot;,
+  &quot;SESSION_ENCRYPTION_SECRET&quot;: &quot;YOUR_EXISTING_OR_NEW_STABLE_RANDOM_SECRET&quot;
+}</code></pre></div><section class="step"><div class="step-label">STEP 6</div><h2>Configure GitHub, then release</h2><p><b>Why:</b> The checked-in workflow is the supported image-build and migration path.</p><ol><li>Open the GitHub repository → Settings → Secrets and variables → Actions → Variables → New repository variable.</li><li>Add <code>SUPABASE_PROJECT_URL</code> and <code>SUPABASE_PUBLISHABLE_KEY</code>. Add <code>SUPABASE_JWT_ALGORITHM=RS256</code> only if the project uses RS256; otherwise ES256 is the default.</li><li>Set <code>AWS_ROLE_ARN</code> to the foundation RoleArn output after the secrets and public settings are ready. Do not add AWS access keys.</li><li>Open Actions → Secure Database showcase → Run workflow → main. Or push a reviewed commit to main. Watch verify, then release.</li><li>Verify runs pytest, Ruff, CloudFormation lint and shell syntax checks. Release assumes the AWS role, builds/reuses an ECR image, runs migration, waits for exit code 0, then deploys the service stack.</li><li>If the workflow fails, stop at that failure. Read the troubleshooting page; do not skip migrations or loosen policies without understanding the denied action.</li></ol><aside class="note"><strong>Expected result</strong><p>The service stack is created/updated with a digest-pinned image. A fresh deployment has desired count 0, so workflow success alone does not mean the endpoint is online.</p></aside></section><section class="step"><div class="step-label">STEP 7</div><h2>Start the service and inspect it</h2><p><b>Why:</b> The showcase starts only when its desired count is one.</p><ol><li>ECS → Clusters → choose the foundation Cluster output → Services → select <code>secure-database-showcase-service</code> → Update.</li><li>Set Desired tasks to <b>1</b>. Keep task definition and network settings unchanged. Submit Update.</li><li>Open Tasks. Wait for one RUNNING task. Open its Containers and health state. The app must pass /ready before cloudflared starts.</li><li>Open CloudWatch streams and Cloudflare tunnel health if the task fails. Confirm the restricted database role password and grants before blaming the network.</li><li>Open <code>https://mcp.mohamedasifs.tech/ready</code>, then configure your remote MCP client with <code>https://mcp.mohamedasifs.tech/mcp</code>. Sign in, verify email, approve consent, save a dedicated SELECT-only target connection, run a read query and disconnect.</li></ol><aside class="note"><strong>Expected result</strong><p>ECS reaches steady state, readiness succeeds, and a real client can finish OAuth and a read query. Each is a separate verification gate.</p></aside></section><aside class="note"><strong>A different domain or repository</strong><p>The current release script hardcodes mcp.mohamedasifs.tech and the foundation stack names. A different deployment must update those values, GitHubSubject, Supabase Site URL and Cloudflare route consistently. BaseUrl validation also expects an https://mcp. hostname. Changing only a GitHub variable will not change the public domain.</p></aside></article><article id="history" class="page"><header><p class="eyebrow">Evidence</p><h1>What actually happened</h1><p class="lead">Repository history and AWS records, aligned to India Standard Time (UTC+05:30).</p></header><div class="timeline"><section><time>2026-10-01</time><div><span class="badge">Git</span><h2>Initial repository commit</h2><p>4fbb7a4; starting point in available history, not proof of an AWS deployment.</p></div></section><section><time>2026-12-03</time><div><span class="badge">Git</span><h2>Squashed implementation commit</h2><p>00e4812; earlier changes are consolidated. Individual historical operations cannot be reconstructed from its title alone.</p></div></section><section><time>2026-12-04</time><div><span class="badge">Git</span><h2>Session-scoped MCP access</h2><p>71a38ed; server rebuilt around session-scoped access.</p></div></section><section><time>2026-12-07</time><div><span class="badge">Git</span><h2>Encrypted PostgreSQL sessions</h2><p>4a9405f; persistent encrypted MCP sessions added.</p></div></section><section><time>2026-12-10 00:02 IST</time><div><span class="badge">Git</span><h2>Hosted authenticated service</h2><p>12ed09f; hosted, authenticated PostgreSQL MCP implementation.</p></div></section><section><time>2026-12-10 01:11 IST</time><div><span class="badge">Git</span><h2>Guarded local demo</h2><p>b2e4a49; local PostgreSQL demo support.</p></div></section><section><time>2026-12-10 23:54–23:55 IST</time><div><span class="badge">Verified AWS</span><h2>Foundation created</h2><p>Stack creation began at 18:24 UTC and completed at 18:25 UTC. This predates the later deployment commit timestamp; no claim is made about who prepared the initial template.</p></div></section><section><time>2026-12-11 02:35 IST</time><div><span class="badge">Git</span><h2>AWS deployment committed</h2><p>1e6025f; ECS showcase infrastructure and release configuration added.</p></div></section><section><time>2026-12-11 02:37 IST</time><div><span class="badge">Verified AWS</span><h2>First tagged image pushed</h2><p>ECR recorded git-1e6025f… with digest a2abf37a…. An image push alone does not prove application readiness.</p></div></section><section><time>2026-12-11 03:02–03:03 IST</time><div><span class="badge">Verified AWS</span><h2>Service stack created</h2><p>Service stack creation completed. The template defaults to zero tasks.</p></div></section><section><time>2026-12-11 03:16–03:18 IST</time><div><span class="badge">Verified AWS</span><h2>First task reached steady state</h2><p>ECS recorded a task start and a steady-state event.</p></div></section><section><time>2026-12-11 03:24–03:25 IST</time><div><span class="badge">Git + Verified AWS</span><h2>Verification-code update built</h2><p>Commit d55ef33 supports 6–10 digit codes. ECR recorded its tagged image at 03:25:58 IST.</p></div></section><section><time>2026-12-11 03:33–03:34 IST</time><div><span class="badge">Verified AWS</span><h2>Foundation updated</h2><p>Foundation stack update completed. Full historical template differences were not reconstructed.</p></div></section><section><time>2026-12-11 03:36–03:39 IST</time><div><span class="badge">Verified AWS</span><h2>Revision 2 rolled out</h2><p>ECS stopped the old task, started a new task and completed rollout. The live app digest matches d55ef33’s image.</p></div></section><section><time>2026-12-11 03:40–03:46 IST</time><div><span class="badge">Verified AWS</span><h2>Old task-definition cleanup failed</h2><p>CloudFormation retried cleanup, receiving an ecs:DeregisterTaskDefinition denial. It finished UPDATE_COMPLETE with a warning that resources could not be deleted.</p></div></section><section><time>2026-12-11 inspection</time><div><span class="badge">Verified AWS</span><h2>One task running</h2><p>Desired=1, running=1, pending=0, revision=2. This snapshot is not continuous monitoring.</p></div></section></div><aside class="note"><strong>Known evidence gaps</strong><p>No secret values, live Supabase schema, Cloudflare dashboard records, GitHub job logs or historical CloudWatch messages were fetched. Commit messages describe changes; they do not prove every setup click or operator identity. CloudTrail is not included in this snapshot.</p></aside><aside class="note"><strong>Uncommitted local change</strong><p>foundation.yaml adds cloudformation:GetTemplateSummary to the GitHub release role. The deployed foundation template and live inline IAM policy already include this permission. The unstaged local edit brings the working copy into agreement on this action. AWS also showed the live DeregisterTaskDefinition grant scoped to the two task families; the historical denial reported a wildcard resource. No cleanup retry was performed.</p></aside></article><article id="operations" class="page"><header><p class="eyebrow">Runbook</p><h1>Operate and recover</h1><p class="lead">Make changes deliberately and verify the layer you changed.</p></header><h2>Start or stop without deleting infrastructure</h2><p>ECS → cluster → Services → select the service → Update → Desired tasks. Set 1 to start or 0 to stop. Wait until Running count matches. A stopped service cannot answer requests, and there is no automatic wake-on-request in this design. The next release reads and preserves the current desired count.</p><h2>Release an update</h2><p>Review the change, push to main, and follow Actions → Secure Database showcase. Compare the ECR digest with the new ECS task definition. Check /ready and then a real MCP flow. With MinimumHealthyPercent=0 and MaximumPercent=100, the single-task deployment can stop the old task before the replacement is ready; brief downtime is expected.</p><h2>Roll back the image</h2><ol><li>In ECR, choose the previous known-good commit tag and copy its image URI with digest.</li><li>Confirm that version supports the current Alembic schema. Image rollback does not roll back database changes.</li><li>CloudFormation → service stack → Update → Use current template. Change AppImage to the previous digest URI. Preserve other parameters and set DesiredCount to the intended current value.</li><li>Review the change set/update summary, submit, and check ECS rollout, /ready and OAuth/read flow.</li><li>Do not automatically run Alembic downgrade. The initial downgrade removes stored connections.</li></ol><h2>Rotate credentials carefully</h2><p>For a database password or tunnel token: update the upstream credential and its matching secret, then ECS → service → Update → Force new deployment. Verify the new task before considering rotation complete. Treat the connection-encryption key differently: changing it makes existing encrypted records unreadable. The repository has no automatic re-encryption rotation workflow; preserve and back up the existing key.</p><h2>Understand the bill</h2><div class="table-wrap"><table><thead><tr><th>Driver</th><th>When it can cost</th><th>Control</th></tr></thead><tbody><tr><td>Fargate CPU / memory</td><td>While serving or migration tasks run</td><td>Desired count 0 stops serving compute; inspect standalone tasks too.</td></tr><tr><td>Public IPv4</td><td>While allocated to active tasks</td><td>Stopping tasks releases their task networking; check AWS billing for actual usage.</td></tr><tr><td>Secrets Manager</td><td>Stored secrets and API activity</td><td>Secrets remain when the service stops.</td></tr><tr><td>ECR</td><td>Image storage and associated usage</td><td>Images are retained; no lifecycle cleanup policy is defined here.</td></tr><tr><td>CloudWatch</td><td>Log ingestion and storage</td><td>Seven-day retention bounds stored logs, not all logging costs.</td></tr><tr><td>External services</td><td>Cloudflare, Supabase, GitHub plan usage</td><td>These are billed independently of AWS.</td></tr></tbody></table></div><aside class="note"><strong>Budget scope</strong><p>The $10/$20 alerts are account-wide actual-spend notifications. They do not stop resources. Inspect Billing → Cost Explorer for current charges rather than treating the budget amount as an estimate.</p></aside><h2>Before deleting anything</h2><p>Stopping is the normal showcase control. Deleting a stack is a separate destructive operation. The templates retain ECR, secrets and the GitHub OIDC provider, so deleting stacks is not a complete cleanup. Preserve the encryption key and database records. This guide does not delete resources or recommend deleting unrelated account infrastructure.</p></article><article id="troubleshooting" class="page"><header><p class="eyebrow">Runbook</p><h1>When something fails</h1><p class="lead">Start with the failed gate. Infrastructure success, container health and a working MCP session are different results.</p></header><div class="table-wrap"><table><thead><tr><th>Symptom</th><th>Where to look</th><th>Next action</th></tr></thead><tbody><tr><td>OIDC cannot assume role</td><td>Actions release logs; IAM role Trust relationships</td><td>Compare exact token subject, audience and branch with GitHubSubject. Confirm AWS_ROLE_ARN is the right role.</td></tr><tr><td>GetTemplateSummary AccessDenied</td><td>Release logs; foundation IAM policy</td><td>Compare the requested resource and the live policy. The inspected deployed policy already grants GetTemplateSummary on the service stack ARN; check the current denial before updating anything.</td></tr><tr><td>Migration task fails or has no exit code</td><td>ECS stopped task reason; release/migration log stream</td><td>Check owner URL, TLS, direct/session pooler, permissions and migration error. Do not continue to service update.</td></tr><tr><td>Cannot pull image or retrieve secret</td><td>ECS task stopped reason; execution role; networking</td><td>Check image digest, secret references, relevant execution-role permissions and outbound route/public IP. Never fix by putting secrets in image ENV.</td></tr><tr><td>App /ready fails</td><td>serve/app logs</td><td>Check restricted runtime URL, mcp_backend password/grants and schema revisions. AWS serving skips migrations by design.</td></tr><tr><td>Cloudflare tunnel offline</td><td>ECS cloudflared status and logs; Cloudflare tunnel</td><td>Check app is HEALTHY, connector token matches and outbound TCP connectivity works.</td></tr><tr><td>Tunnel connects but origin fails</td><td>Cloudflare route; app command</td><td>Origin must be http://127.0.0.1:8000 inside the shared task. Confirm the route and readiness.</td></tr><tr><td>Sign-in or consent fails</td><td>Supabase Auth configuration; browser; app logs</td><td>Check Site URL, /oauth/consent, dynamic registration, signing algorithm and verified email. Do not disclose tokens in screenshots.</td></tr><tr><td>Target database rejected</td><td>Browser connection form and target role</td><td>Use public reachable PostgreSQL with TLS and SELECT-only permissions. Hosted mode deliberately rejects internal destinations.</td></tr><tr><td>UPDATE_COMPLETE with cleanup warning</td><td>Service stack Events</td><td>Observed old-task cleanup failed on ecs:DeregisterTaskDefinition. Confirm live policy scope and AWS authorization requirements before fixing; do not assume the serving task failed.</td></tr><tr><td>Stopped app but charges continue</td><td>ECS standalone tasks; Cost Explorer</td><td>Serving count 0 does not delete secrets, images or logs, and does not stop unrelated/migration tasks.</td></tr></tbody></table></div><h2>Read-only CLI cross-checks</h2><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>aws cloudformation describe-stack-events --region ap-south-1 --stack-name secure-database-showcase-service
+aws ecs describe-services --region ap-south-1 --cluster secure-database-showcase-Cluster-UZAt1YJCe869 --services secure-database-showcase-service
+aws ecs describe-task-definition --region ap-south-1 --task-definition secure-database-showcase-service:2</code></pre></div><p>These commands require an authenticated local CLI session. They are displayed only; this website cannot execute them. Revision 2 is the inspected revision, not a promise about future deployments.</p></article><article id="source" class="page"><header><p class="eyebrow">Reference</p><h1>Read the configuration</h1><p class="lead">YAML becomes resources; the release script connects the pieces. Expand a block to see its purpose and exact source.</p></header><p>These are embedded snapshots of the working tree used to build this guide. They remain readable offline. Rebuild after source changes; do not edit the displayed copy expecting AWS to change.</p><h2>Read YAML notation</h2><div class="table-wrap"><table><thead><tr><th>Syntax</th><th>Meaning</th></tr></thead><tbody><tr><td>!Ref</td><td>Use a parameter value or a resource’s reference value.</td></tr><tr><td>!GetAtt</td><td>Read a resource attribute, such as its ARN.</td></tr><tr><td>!Sub</td><td>Substitute ${variables} into a string.</td></tr><tr><td>!If / !Equals</td><td>Choose a value or condition based on parameters.</td></tr><tr><td>DependsOn</td><td>Wait for another resource or container condition.</td></tr><tr><td>DeletionPolicy: Retain</td><td>Keep the resource when CloudFormation would otherwise delete it.</td></tr><tr><td>ValueFrom</td><td>Reference the secret, not its plaintext value.</td></tr><tr><td>ARN</td><td>An AWS resource identifier; not itself a password.</td></tr></tbody></table></div><section class="source-file"><h2>deploy/showcase/foundation.yaml</h2><p>Long-lived shared resources. Parameters accept user inputs; Conditions decide whether to create the OIDC provider; Resources create AWS objects; Outputs export IDs used by the release script.</p><details><summary>Complete file · copyable</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>AWSTemplateFormatVersion: &#x27;2010-09-09&#x27;
+Description: Secure Database showcase network, image repository, budget and GitHub identity
+
+Parameters:
+  BudgetEmail:
+    Type: String
+    AllowedPattern: &#x27;[^\s@]+@[^\s@]+\.[^\s@]+&#x27;
+  GitHubSubject:
+    Type: String
+    Description: Exact GitHub OIDC subject for the repository&#x27;s main branch
+    Default: repo:MohamedAsifS@86877461/SECURE_DATABASE@1399642332:ref:refs/heads/main
+    AllowedPattern: &#x27;repo:[A-Za-z0-9_.@-]+/[A-Za-z0-9_.@-]+:ref:refs/heads/main&#x27;
+  ReuseGitHubProvider:
+    Type: String
+    AllowedValues: [&#x27;true&#x27;, &#x27;false&#x27;]
+    Default: &#x27;false&#x27;
+
+Conditions:
+  CreateProvider: !Equals [!Ref ReuseGitHubProvider, &#x27;false&#x27;]
+
+Resources:
+  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub &#x27;${AWS::StackName}-account-cost&#x27;
+        BudgetLimit: {Amount: 20, Unit: USD}
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        CostTypes:
+          IncludeCredit: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 10
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref BudgetEmail}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 20
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref BudgetEmail}
+
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.42.0.0/24
+      MapPublicIpOnLaunch: false
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway}
+  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+  SubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref RouteTable, SubnetId: !Ref PublicSubnet}
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Outbound access for the tunnel and public PostgreSQL destinations
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 1, ToPort: 65535, CidrIp: 0.0.0.0/0}
+
+  Cluster:
+    Type: AWS::ECS::Cluster
+  Repository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: {ScanOnPush: true}
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub &#x27;/ecs/${AWS::StackName}&#x27;
+      RetentionInDays: 7
+  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/app&#x27;
+      Description: JSON with SESSION_DATABASE_URL and SESSION_ENCRYPTION_SECRET
+  MigrationSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/migration&#x27;
+      Description: Plaintext owner database URL for Alembic
+  TunnelSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/tunnel&#x27;
+      Description: Plaintext Cloudflare tunnel token
+
+  ServingExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref &#x27;AWS::AccountId&#x27;}
+              ArnLike:
+                aws:SourceArn: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*&#x27;
+      Policies:
+        - PolicyName: StartTask
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref AppSecret, !Ref TunnelSecret]
+  MigrationExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref &#x27;AWS::AccountId&#x27;}
+              ArnLike:
+                aws:SourceArn: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*&#x27;
+      Policies:
+        - PolicyName: StartMigration
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref MigrationSecret
+
+  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  GitHubReleaseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateProvider
+                - !Ref GitHubProvider
+                - !Sub &#x27;arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com&#x27;
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: ReleaseShowcase
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: [!GetAtt ServingExecutionRole.Arn, !GetAtt MigrationExecutionRole.Arn]
+                Condition:
+                  StringEquals: {iam:PassedToService: ecs-tasks.amazonaws.com}
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub &#x27;arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS&#x27;
+                Condition:
+                  StringEquals: {iam:AWSServiceName: ecs.amazonaws.com}
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref &#x27;AWS::StackId&#x27;
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                Resource: !Sub &#x27;arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-service/*&#x27;
+              - Effect: Allow
+                Action: [ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition]
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: ecs:DeregisterTaskDefinition
+                Resource:
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-migration:*&#x27;
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-service:*&#x27;
+              - Effect: Allow
+                Action: ecs:RunTask
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-migration:*&#x27;
+                Condition:
+                  ArnEquals: {ecs:cluster: !GetAtt Cluster.Arn}
+              - Effect: Allow
+                Action: ecs:DescribeTasks
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/${Cluster}/*&#x27;
+              - Effect: Allow
+                Action: [ecs:CreateService, ecs:UpdateService, ecs:DescribeServices, ecs:DeleteService]
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${AWS::StackName}-service&#x27;
+              - Effect: Allow
+                Action: [ecs:TagResource, ecs:UntagResource]
+                Resource:
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${AWS::StackName}-service&#x27;
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-service:*&#x27;
+
+Outputs:
+  RoleArn:
+    Description: Set this as the GitHub AWS_ROLE_ARN repository variable
+    Value: !GetAtt GitHubReleaseRole.Arn
+  Cluster:
+    Description: ECS cluster name
+    Value: !Ref Cluster
+  RepositoryName:
+    Description: ECR repository name
+    Value: !Ref Repository
+  RepositoryUri:
+    Description: ECR repository URI
+    Value: !GetAtt Repository.RepositoryUri
+  PublicSubnet:
+    Description: Public subnet ID for Fargate
+    Value: !Ref PublicSubnet
+  TaskSecurityGroup:
+    Description: Inbound-free security group ID
+    Value: !Ref TaskSecurityGroup
+  Logs:
+    Description: CloudWatch log group with seven-day retention
+    Value: !Ref Logs
+  ServingExecutionRole:
+    Description: Task execution role for the app and tunnel
+    Value: !GetAtt ServingExecutionRole.Arn
+  MigrationExecutionRole:
+    Description: Task execution role for the one-off migration
+    Value: !GetAtt MigrationExecutionRole.Arn
+  AppSecretArn:
+    Description: Restricted storage URL and encryption secret reference
+    Value: !Ref AppSecret
+  MigrationSecretArn:
+    Description: Owner URL secret reference
+    Value: !Ref MigrationSecret
+  TunnelSecretArn:
+    Description: Tunnel token secret reference
+    Value: !Ref TunnelSecret
+</code></pre></div></details><details><summary>Parameters</summary><p>Inputs supplied when creating or updating the stack.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Parameters:
+</code></pre></div></details><details><summary>BudgetEmail</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  BudgetEmail:
+    Type: String
+    AllowedPattern: &#x27;[^\s@]+@[^\s@]+\.[^\s@]+&#x27;
+</code></pre></div></details><details><summary>GitHubSubject</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  GitHubSubject:
+    Type: String
+    Description: Exact GitHub OIDC subject for the repository&#x27;s main branch
+    Default: repo:MohamedAsifS@86877461/SECURE_DATABASE@1399642332:ref:refs/heads/main
+    AllowedPattern: &#x27;repo:[A-Za-z0-9_.@-]+/[A-Za-z0-9_.@-]+:ref:refs/heads/main&#x27;
+</code></pre></div></details><details><summary>ReuseGitHubProvider</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  ReuseGitHubProvider:
+    Type: String
+    AllowedValues: [&#x27;true&#x27;, &#x27;false&#x27;]
+    Default: &#x27;false&#x27;
+
+</code></pre></div></details><details><summary>Conditions</summary><p>Reusable boolean choices evaluated by CloudFormation.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Conditions:
+  CreateProvider: !Equals [!Ref ReuseGitHubProvider, &#x27;false&#x27;]
+
+</code></pre></div></details><details><summary>Resources</summary><p>The resource definitions follow below.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Resources:
+</code></pre></div></details><details><summary>Budget</summary><p>Account-wide monthly cost budget, email subscribers and absolute actual-spend thresholds. IncludeCredit=false means credits do not reduce this budget’s measured cost.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Budget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub &#x27;${AWS::StackName}-account-cost&#x27;
+        BudgetLimit: {Amount: 20, Unit: USD}
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        CostTypes:
+          IncludeCredit: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 10
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref BudgetEmail}
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            ThresholdType: ABSOLUTE_VALUE
+            Threshold: 20
+          Subscribers:
+            - {SubscriptionType: EMAIL, Address: !Ref BudgetEmail}
+
+</code></pre></div></details><details><summary>Vpc</summary><p>Private address space and DNS support for task networking.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.42.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+</code></pre></div></details><details><summary>PublicSubnet</summary><p>Allocates addresses inside the VPC. Automatic public-IP assignment is disabled here; ECS explicitly enables it on tasks.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.42.0.0/24
+      MapPublicIpOnLaunch: false
+</code></pre></div></details><details><summary>InternetGateway</summary><p>Provides the VPC internet gateway.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+</code></pre></div></details><details><summary>GatewayAttachment</summary><p>Attaches that gateway to this VPC.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref Vpc, InternetGatewayId: !Ref InternetGateway}
+</code></pre></div></details><details><summary>RouteTable</summary><p>Defines routes used by the task subnet.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  RouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref Vpc}
+</code></pre></div></details><details><summary>InternetRoute</summary><p>Routes all IPv4 destinations not matched more specifically through the internet gateway; DependsOn ensures attachment first.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref RouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+</code></pre></div></details><details><summary>SubnetRoutes</summary><p>Associates the route table with the subnet.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  SubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {RouteTableId: !Ref RouteTable, SubnetId: !Ref PublicSubnet}
+</code></pre></div></details><details><summary>TaskSecurityGroup</summary><p>No inbound rule is declared. TCP egress permits ports 1–65535 to all IPv4 addresses. This enables tunnel and arbitrary public PostgreSQL destinations but is broad outbound access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Outbound access for the tunnel and public PostgreSQL destinations
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - {IpProtocol: tcp, FromPort: 1, ToPort: 65535, CidrIp: 0.0.0.0/0}
+
+</code></pre></div></details><details><summary>Cluster</summary><p>Creates the ECS scheduling boundary. It is not a running server by itself.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Cluster:
+    Type: AWS::ECS::Cluster
+</code></pre></div></details><details><summary>Repository</summary><p>Private ECR registry with immutable tags and push scanning; retained on stack deletion/replacement.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Repository:
+    Type: AWS::ECR::Repository
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: {ScanOnPush: true}
+</code></pre></div></details><details><summary>Logs</summary><p>Shared CloudWatch log group; expires events after seven days.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub &#x27;/ecs/${AWS::StackName}&#x27;
+      RetentionInDays: 7
+</code></pre></div></details><details><summary>AppSecret</summary><p>Creates the named app secret without putting its actual JSON value in YAML; retained on deletion.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  AppSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/app&#x27;
+      Description: JSON with SESSION_DATABASE_URL and SESSION_ENCRYPTION_SECRET
+</code></pre></div></details><details><summary>MigrationSecret</summary><p>Separate owner database URL container; only migration execution role can read it.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  MigrationSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/migration&#x27;
+      Description: Plaintext owner database URL for Alembic
+</code></pre></div></details><details><summary>TunnelSecret</summary><p>Separate tunnel token container; used by the cloudflared sidecar.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TunnelSecret:
+    Type: AWS::SecretsManager::Secret
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Name: !Sub &#x27;${AWS::StackName}/tunnel&#x27;
+      Description: Plaintext Cloudflare tunnel token
+
+</code></pre></div></details><details><summary>ServingExecutionRole</summary><p>Trusts ECS tasks in this account. Grants registry pulls, log writes, and access to app/tunnel secret references. Does not grant migration-secret access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  ServingExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref &#x27;AWS::AccountId&#x27;}
+              ArnLike:
+                aws:SourceArn: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*&#x27;
+      Policies:
+        - PolicyName: StartTask
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: [!Ref AppSecret, !Ref TunnelSecret]
+</code></pre></div></details><details><summary>MigrationExecutionRole</summary><p>Trusts ECS tasks; grants registry pulls, logs and migration-secret access, isolating owner credentials from serving containers.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  MigrationExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ecs-tasks.amazonaws.com}
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: {aws:SourceAccount: !Ref &#x27;AWS::AccountId&#x27;}
+              ArnLike:
+                aws:SourceArn: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:*&#x27;
+      Policies:
+        - PolicyName: StartMigration
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !GetAtt Logs.Arn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref MigrationSecret
+
+</code></pre></div></details><details><summary>GitHubProvider</summary><p>Registers GitHub’s OIDC issuer if not reusing one. A retained provider can outlive the stack.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  GitHubProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+</code></pre></div></details><details><summary>GitHubReleaseRole</summary><p>Trust policy checks audience and exact main-branch subject. Permissions cover ECR pushes, passing the two execution roles, CloudFormation service updates and ECS deployment actions. The verified deployed template and live role include GetTemplateSummary. The historical cleanup failed despite the current family-scoped DeregisterTaskDefinition grant; inspect event time and IAM scope before drawing a conclusion.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  GitHubReleaseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: &#x27;2012-10-17&#x27;
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateProvider
+                - !Ref GitHubProvider
+                - !Sub &#x27;arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com&#x27;
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Ref GitHubSubject
+      Policies:
+        - PolicyName: ReleaseShowcase
+          PolicyDocument:
+            Version: &#x27;2012-10-17&#x27;
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:DescribeImages
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource: !GetAtt Repository.Arn
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource: [!GetAtt ServingExecutionRole.Arn, !GetAtt MigrationExecutionRole.Arn]
+                Condition:
+                  StringEquals: {iam:PassedToService: ecs-tasks.amazonaws.com}
+              - Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub &#x27;arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS&#x27;
+                Condition:
+                  StringEquals: {iam:AWSServiceName: ecs.amazonaws.com}
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref &#x27;AWS::StackId&#x27;
+              - Effect: Allow
+                Action:
+                  - cloudformation:DescribeStacks
+                  - cloudformation:GetTemplateSummary
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DeleteChangeSet
+                Resource: !Sub &#x27;arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/${AWS::StackName}-service/*&#x27;
+              - Effect: Allow
+                Action: [ecs:RegisterTaskDefinition, ecs:DescribeTaskDefinition]
+                Resource: &#x27;*&#x27;
+              - Effect: Allow
+                Action: ecs:DeregisterTaskDefinition
+                Resource:
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-migration:*&#x27;
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-service:*&#x27;
+              - Effect: Allow
+                Action: ecs:RunTask
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-migration:*&#x27;
+                Condition:
+                  ArnEquals: {ecs:cluster: !GetAtt Cluster.Arn}
+              - Effect: Allow
+                Action: ecs:DescribeTasks
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task/${Cluster}/*&#x27;
+              - Effect: Allow
+                Action: [ecs:CreateService, ecs:UpdateService, ecs:DescribeServices, ecs:DeleteService]
+                Resource: !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${AWS::StackName}-service&#x27;
+              - Effect: Allow
+                Action: [ecs:TagResource, ecs:UntagResource]
+                Resource:
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:service/${Cluster}/${AWS::StackName}-service&#x27;
+                  - !Sub &#x27;arn:${AWS::Partition}:ecs:${AWS::Region}:${AWS::AccountId}:task-definition/${AWS::StackName}-service:*&#x27;
+
+</code></pre></div></details><details><summary>Outputs</summary><p>Exports of resource values for the release script or operator.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Outputs:
+</code></pre></div></details><details><summary>RoleArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  RoleArn:
+    Description: Set this as the GitHub AWS_ROLE_ARN repository variable
+    Value: !GetAtt GitHubReleaseRole.Arn
+</code></pre></div></details><details><summary>Cluster</summary><p>Creates the ECS scheduling boundary. It is not a running server by itself.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Cluster:
+    Description: ECS cluster name
+    Value: !Ref Cluster
+</code></pre></div></details><details><summary>RepositoryName</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  RepositoryName:
+    Description: ECR repository name
+    Value: !Ref Repository
+</code></pre></div></details><details><summary>RepositoryUri</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  RepositoryUri:
+    Description: ECR repository URI
+    Value: !GetAtt Repository.RepositoryUri
+</code></pre></div></details><details><summary>PublicSubnet</summary><p>Allocates addresses inside the VPC. Automatic public-IP assignment is disabled here; ECS explicitly enables it on tasks.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  PublicSubnet:
+    Description: Public subnet ID for Fargate
+    Value: !Ref PublicSubnet
+</code></pre></div></details><details><summary>TaskSecurityGroup</summary><p>No inbound rule is declared. TCP egress permits ports 1–65535 to all IPv4 addresses. This enables tunnel and arbitrary public PostgreSQL destinations but is broad outbound access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TaskSecurityGroup:
+    Description: Inbound-free security group ID
+    Value: !Ref TaskSecurityGroup
+</code></pre></div></details><details><summary>Logs</summary><p>Shared CloudWatch log group; expires events after seven days.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Logs:
+    Description: CloudWatch log group with seven-day retention
+    Value: !Ref Logs
+</code></pre></div></details><details><summary>ServingExecutionRole</summary><p>Trusts ECS tasks in this account. Grants registry pulls, log writes, and access to app/tunnel secret references. Does not grant migration-secret access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  ServingExecutionRole:
+    Description: Task execution role for the app and tunnel
+    Value: !GetAtt ServingExecutionRole.Arn
+</code></pre></div></details><details><summary>MigrationExecutionRole</summary><p>Trusts ECS tasks; grants registry pulls, logs and migration-secret access, isolating owner credentials from serving containers.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  MigrationExecutionRole:
+    Description: Task execution role for the one-off migration
+    Value: !GetAtt MigrationExecutionRole.Arn
+</code></pre></div></details><details><summary>AppSecretArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  AppSecretArn:
+    Description: Restricted storage URL and encryption secret reference
+    Value: !Ref AppSecret
+</code></pre></div></details><details><summary>MigrationSecretArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  MigrationSecretArn:
+    Description: Owner URL secret reference
+    Value: !Ref MigrationSecret
+</code></pre></div></details><details><summary>TunnelSecretArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TunnelSecretArn:
+    Description: Tunnel token secret reference
+    Value: !Ref TunnelSecret
+</code></pre></div></details></section><section class="source-file"><h2>deploy/showcase/service.yaml</h2><p>Serving workload. Parameters are supplied from foundation outputs and repository variables. AppImage must be a digest URI, not a mutable tag. DesiredCount defaults to 0.</p><details><summary>Complete file · copyable</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>AWSTemplateFormatVersion: &#x27;2010-09-09&#x27;
+Description: Scale-to-zero Secure Database ECS service with Cloudflare Tunnel
+
+Parameters:
+  Cluster:
+    Type: String
+  PublicSubnet:
+    Type: String
+  TaskSecurityGroup:
+    Type: String
+  Logs:
+    Type: String
+  ServingExecutionRole:
+    Type: String
+  AppSecretArn:
+    Type: String
+  TunnelSecretArn:
+    Type: String
+  AppImage:
+    Type: String
+    AllowedPattern: &#x27;[a-z0-9./-]+@sha256:[a-f0-9]{64}&#x27;
+  BaseUrl:
+    Type: String
+    AllowedPattern: &#x27;https://mcp\.[a-z0-9.-]+\.[a-z]{2,63}&#x27;
+  SupabaseProjectUrl:
+    Type: String
+    AllowedPattern: &#x27;https://[a-z0-9]+\.supabase\.co&#x27;
+  SupabasePublishableKey:
+    Type: String
+    MinLength: 1
+  SupabaseJwtAlgorithm:
+    Type: String
+    AllowedValues: [ES256, RS256]
+    Default: ES256
+  DesiredCount:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+
+Resources:
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Ref &#x27;AWS::StackName&#x27;
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      RuntimePlatform: {OperatingSystemFamily: LINUX, CpuArchitecture: X86_64}
+      Cpu: &#x27;256&#x27;
+      Memory: &#x27;1024&#x27;
+      ExecutionRoleArn: !Ref ServingExecutionRole
+      ContainerDefinitions:
+        - Name: app
+          Image: !Ref AppImage
+          Essential: true
+          Command: [uvicorn, &#x27;app.main:app&#x27;, --host, &#x27;127.0.0.1&#x27;, --port, &#x27;8000&#x27;]
+          Environment:
+            - {Name: BASE_URL, Value: !Ref BaseUrl}
+            - {Name: SUPABASE_PROJECT_URL, Value: !Ref SupabaseProjectUrl}
+            - {Name: SUPABASE_PUBLISHABLE_KEY, Value: !Ref SupabasePublishableKey}
+            - {Name: SUPABASE_JWT_ALGORITHM, Value: !Ref SupabaseJwtAlgorithm}
+            - {Name: RUN_STARTUP_MIGRATIONS, Value: &#x27;false&#x27;}
+            - {Name: LOCAL_POSTGRES_DEMO, Value: &#x27;false&#x27;}
+          Secrets:
+            - Name: SESSION_DATABASE_URL
+              ValueFrom: !Sub &#x27;${AppSecretArn}:SESSION_DATABASE_URL::&#x27;
+            - Name: SESSION_ENCRYPTION_SECRET
+              ValueFrom: !Sub &#x27;${AppSecretArn}:SESSION_ENCRYPTION_SECRET::&#x27;
+          HealthCheck:
+            Command:
+              - CMD
+              - python
+              - -c
+              - import urllib.request; urllib.request.urlopen(&#x27;http://127.0.0.1:8000/ready&#x27;, timeout=4)
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref &#x27;AWS::Region&#x27;
+              awslogs-stream-prefix: serve
+        - Name: cloudflared
+          Image: cloudflare/cloudflared@sha256:a6be94f4f1c8099e26560097c16155037e23764ac60c1bfb1274a1bf3a01a096
+          Essential: true
+          DependsOn:
+            - {ContainerName: app, Condition: HEALTHY}
+          Command: [tunnel, --no-autoupdate, --protocol, http2, run]
+          Secrets:
+            - {Name: TUNNEL_TOKEN, ValueFrom: !Ref TunnelSecretArn}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref &#x27;AWS::Region&#x27;
+              awslogs-stream-prefix: serve
+
+  Service:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Ref &#x27;AWS::StackName&#x27;
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      PlatformVersion: &#x27;1.4.0&#x27;
+      DesiredCount: !Ref DesiredCount
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnet]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+
+Outputs:
+  McpUrl:
+    Description: MCP endpoint when the service is running
+    Value: !Sub &#x27;${BaseUrl}/mcp&#x27;
+</code></pre></div></details><details><summary>Parameters</summary><p>Inputs supplied when creating or updating the stack.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Parameters:
+</code></pre></div></details><details><summary>Cluster</summary><p>Creates the ECS scheduling boundary. It is not a running server by itself.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Cluster:
+    Type: String
+</code></pre></div></details><details><summary>PublicSubnet</summary><p>Allocates addresses inside the VPC. Automatic public-IP assignment is disabled here; ECS explicitly enables it on tasks.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  PublicSubnet:
+    Type: String
+</code></pre></div></details><details><summary>TaskSecurityGroup</summary><p>No inbound rule is declared. TCP egress permits ports 1–65535 to all IPv4 addresses. This enables tunnel and arbitrary public PostgreSQL destinations but is broad outbound access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TaskSecurityGroup:
+    Type: String
+</code></pre></div></details><details><summary>Logs</summary><p>Shared CloudWatch log group; expires events after seven days.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Logs:
+    Type: String
+</code></pre></div></details><details><summary>ServingExecutionRole</summary><p>Trusts ECS tasks in this account. Grants registry pulls, log writes, and access to app/tunnel secret references. Does not grant migration-secret access.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  ServingExecutionRole:
+    Type: String
+</code></pre></div></details><details><summary>AppSecretArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  AppSecretArn:
+    Type: String
+</code></pre></div></details><details><summary>TunnelSecretArn</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TunnelSecretArn:
+    Type: String
+</code></pre></div></details><details><summary>AppImage</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  AppImage:
+    Type: String
+    AllowedPattern: &#x27;[a-z0-9./-]+@sha256:[a-f0-9]{64}&#x27;
+</code></pre></div></details><details><summary>BaseUrl</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  BaseUrl:
+    Type: String
+    AllowedPattern: &#x27;https://mcp\.[a-z0-9.-]+\.[a-z]{2,63}&#x27;
+</code></pre></div></details><details><summary>SupabaseProjectUrl</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  SupabaseProjectUrl:
+    Type: String
+    AllowedPattern: &#x27;https://[a-z0-9]+\.supabase\.co&#x27;
+</code></pre></div></details><details><summary>SupabasePublishableKey</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  SupabasePublishableKey:
+    Type: String
+    MinLength: 1
+</code></pre></div></details><details><summary>SupabaseJwtAlgorithm</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  SupabaseJwtAlgorithm:
+    Type: String
+    AllowedValues: [ES256, RS256]
+    Default: ES256
+</code></pre></div></details><details><summary>DesiredCount</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  DesiredCount:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+
+</code></pre></div></details><details><summary>Resources</summary><p>The resource definitions follow below.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Resources:
+</code></pre></div></details><details><summary>TaskDefinition</summary><p>Defines both containers, shared Fargate CPU/memory, execution role, Linux AMD64 platform and awsvpc networking. App binds localhost; secret references inject runtime values; startup migrations and local demo are disabled. /ready is checked every 30 seconds with a 60-second start period. cloudflared waits for app health and receives only its tunnel token. Both containers are essential, so either exiting can stop the task.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Ref &#x27;AWS::StackName&#x27;
+      RequiresCompatibilities: [FARGATE]
+      NetworkMode: awsvpc
+      RuntimePlatform: {OperatingSystemFamily: LINUX, CpuArchitecture: X86_64}
+      Cpu: &#x27;256&#x27;
+      Memory: &#x27;1024&#x27;
+      ExecutionRoleArn: !Ref ServingExecutionRole
+      ContainerDefinitions:
+        - Name: app
+          Image: !Ref AppImage
+          Essential: true
+          Command: [uvicorn, &#x27;app.main:app&#x27;, --host, &#x27;127.0.0.1&#x27;, --port, &#x27;8000&#x27;]
+          Environment:
+            - {Name: BASE_URL, Value: !Ref BaseUrl}
+            - {Name: SUPABASE_PROJECT_URL, Value: !Ref SupabaseProjectUrl}
+            - {Name: SUPABASE_PUBLISHABLE_KEY, Value: !Ref SupabasePublishableKey}
+            - {Name: SUPABASE_JWT_ALGORITHM, Value: !Ref SupabaseJwtAlgorithm}
+            - {Name: RUN_STARTUP_MIGRATIONS, Value: &#x27;false&#x27;}
+            - {Name: LOCAL_POSTGRES_DEMO, Value: &#x27;false&#x27;}
+          Secrets:
+            - Name: SESSION_DATABASE_URL
+              ValueFrom: !Sub &#x27;${AppSecretArn}:SESSION_DATABASE_URL::&#x27;
+            - Name: SESSION_ENCRYPTION_SECRET
+              ValueFrom: !Sub &#x27;${AppSecretArn}:SESSION_ENCRYPTION_SECRET::&#x27;
+          HealthCheck:
+            Command:
+              - CMD
+              - python
+              - -c
+              - import urllib.request; urllib.request.urlopen(&#x27;http://127.0.0.1:8000/ready&#x27;, timeout=4)
+            Interval: 30
+            Timeout: 5
+            Retries: 3
+            StartPeriod: 60
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref &#x27;AWS::Region&#x27;
+              awslogs-stream-prefix: serve
+        - Name: cloudflared
+          Image: cloudflare/cloudflared@sha256:a6be94f4f1c8099e26560097c16155037e23764ac60c1bfb1274a1bf3a01a096
+          Essential: true
+          DependsOn:
+            - {ContainerName: app, Condition: HEALTHY}
+          Command: [tunnel, --no-autoupdate, --protocol, http2, run]
+          Secrets:
+            - {Name: TUNNEL_TOKEN, ValueFrom: !Ref TunnelSecretArn}
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref &#x27;AWS::Region&#x27;
+              awslogs-stream-prefix: serve
+
+</code></pre></div></details><details><summary>Service</summary><p>Maintains DesiredCount using the selected task recipe. Platform 1.4.0; one subnet; public task IP; no load balancer. Minimum healthy 0 / maximum 100 allows downtime. Circuit breaker enables rollback of failed service deployments.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  Service:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Ref &#x27;AWS::StackName&#x27;
+      Cluster: !Ref Cluster
+      TaskDefinition: !Ref TaskDefinition
+      LaunchType: FARGATE
+      PlatformVersion: &#x27;1.4.0&#x27;
+      DesiredCount: !Ref DesiredCount
+      DeploymentConfiguration:
+        MinimumHealthyPercent: 0
+        MaximumPercent: 100
+        DeploymentCircuitBreaker: {Enable: true, Rollback: true}
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: [!Ref PublicSubnet]
+          SecurityGroups: [!Ref TaskSecurityGroup]
+
+</code></pre></div></details><details><summary>Outputs</summary><p>Exports of resource values for the release script or operator.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>Outputs:
+</code></pre></div></details><details><summary>McpUrl</summary><p>This input/output is described by its Type, Description, Default, validation rules or Value expression in the source. Match it to the deployment walkthrough and foundation Outputs; preserve existing values on updates.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>  McpUrl:
+    Description: MCP endpoint when the service is running
+    Value: !Sub &#x27;${BaseUrl}/mcp&#x27;
+</code></pre></div></details></section><section class="source-file"><h2>.github/workflows/showcase.yml</h2><p>Triggers: PR, main push and manual dispatch. Global contents:read; release adds id-token:write. verify installs locked dev dependencies and runs pytest, Ruff, cfn-lint and bash syntax checks. release requires verify, main, a non-PR event and AWS_ROLE_ARN. It assumes a short-lived AWS role and invokes the Bash script. Actions are pinned by commit.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>name: Secure Database showcase
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: &#x27;3.12&#x27;
+      - name: Test application and deployment files
+        run: |
+          python -m pip install uv
+          uv sync --locked --extra dev
+          uv run --locked pytest -q -p no:cacheprovider
+          uv run --locked ruff check app tests scripts
+          uvx cfn-lint -r ap-south-1 -t deploy/showcase/foundation.yaml deploy/showcase/service.yaml
+          bash -n scripts/showcase_release.sh
+
+  release:
+    if: github.ref == &#x27;refs/heads/main&#x27; &amp;&amp; github.event_name != &#x27;pull_request&#x27; &amp;&amp; vars.AWS_ROLE_ARN != &#x27;&#x27;
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: showcase-ecs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SUPABASE_PROJECT_URL: ${{ vars.SUPABASE_PROJECT_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_JWT_ALGORITHM: ${{ vars.SUPABASE_JWT_ALGORITHM }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-region: ap-south-1
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          role-session-name: showcase-${{ github.run_id }}
+      - name: Build, migrate and deploy
+        run: bash scripts/showcase_release.sh
+</code></pre></div></section><section class="source-file"><h2>Dockerfile</h2><p>FROM selects Python 3.12 slim. ENV avoids bytecode and buffers. A non-root appuser is created. Only package metadata and app are copied; pip installs the package. EXPOSE documents port 8000, not a firewall rule. HEALTHCHECK calls /ready. CMD starts Uvicorn on all interfaces for local container use; ECS overrides it to loopback.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>FROM python:3.12-slim
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+RUN useradd -m appuser
+WORKDIR /app
+COPY pyproject.toml README.md ./
+COPY app ./app
+RUN pip install --no-cache-dir .
+USER appuser
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s CMD python -c &quot;import urllib.request; urllib.request.urlopen(&#x27;http://localhost:8000/ready&#x27;)&quot;
+CMD [&quot;uvicorn&quot;, &quot;app.main:app&quot;, &quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--port&quot;, &quot;8000&quot;]
+</code></pre></div></section><section class="source-file"><h2>docker-compose.yml</h2><p>One local service builds the Dockerfile, loads .env, binds host loopback 8002 to container port 8000, and restarts unless stopped. This is local development, not the AWS deployment mechanism.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>services:
+  secure-database:
+    build: .
+    ports:
+      - &quot;127.0.0.1:8002:8000&quot;
+    env_file: .env
+    restart: unless-stopped
+</code></pre></div></section><section class="source-file"><h2>scripts/showcase_release.sh</h2><p>Bash runs with strict error/unset-variable/pipe handling. It reads foundation Outputs, selects a commit tag, resolves a digest, runs a separate migration task, checks exit code, then deploys the service stack while preserving desired count. It requires AWS_REGION, GITHUB_SHA and public Supabase variables from CI; it is not a standalone PowerShell script.</p><details><summary>Strict shell and required configuration</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>#!/usr/bin/env bash
+set -euo pipefail</code></pre></div></details><details><summary>Load stack outputs</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>foundation=secure-database-showcase
+service=&quot;$foundation-service&quot;
+export AWS_PAGER=&quot;&quot;
+: &quot;${SUPABASE_PROJECT_URL:?Set SUPABASE_PROJECT_URL}&quot;
+: &quot;${SUPABASE_PUBLISHABLE_KEY:?Set SUPABASE_PUBLISHABLE_KEY}&quot;</code></pre></div></details><details><summary>Resolve network and registry inputs</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>outputs=$(aws cloudformation describe-stacks --stack-name &quot;$foundation&quot; \
+  --query &#x27;Stacks[0].Outputs&#x27; --output json)
+output() {
+  jq -er --arg name &quot;$1&quot; &#x27;.[] | select(.OutputKey == $name) | .OutputValue&#x27; &lt;&lt;&lt; &quot;$outputs&quot;
+}
+cluster=$(output Cluster)
+repository=$(output RepositoryUri)
+repository_name=$(output RepositoryName)
+subnet=$(output PublicSubnet)
+security_group=$(output TaskSecurityGroup)
+log_group=$(output Logs)</code></pre></div></details><details><summary>Build or reuse the commit image</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>tag=&quot;git-${GITHUB_SHA:?GITHUB_SHA is required}&quot;
+digest=$(aws ecr batch-get-image --repository-name &quot;$repository_name&quot; --image-ids imageTag=&quot;$tag&quot; \
+  --query &#x27;images[0].imageId.imageDigest&#x27; --output text)
+if [[ &quot;$digest&quot; == None ]]; then
+  aws ecr get-login-password | docker login --username AWS --password-stdin &quot;${repository%%/*}&quot;
+  docker build --platform linux/amd64 --tag &quot;$repository:$tag&quot; .
+  docker push &quot;$repository:$tag&quot;
+  digest=$(aws ecr describe-images --repository-name &quot;$repository_name&quot; --image-ids imageTag=&quot;$tag&quot; \
+    --query &#x27;imageDetails[0].imageDigest&#x27; --output text)
+fi
+[[ &quot;$digest&quot; =~ ^sha256:[a-f0-9]{64}$ ]]
+image=&quot;$repository@$digest&quot;</code></pre></div></details><details><summary>Register the owner-only migration task</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>task_definition=$(aws ecs register-task-definition --family &quot;$foundation-migration&quot; \
+  --requires-compatibilities FARGATE --network-mode awsvpc --cpu 256 --memory 1024 \
+  --execution-role-arn &quot;$(output MigrationExecutionRole)&quot; \
+  --container-definitions &quot;$(jq -n --arg image &quot;$image&quot; --arg secret &quot;$(output MigrationSecretArn)&quot; \
+    --arg logs &quot;$log_group&quot; --arg region &quot;$AWS_REGION&quot; &#x27;[{
+      name: &quot;migration&quot;, image: $image, essential: true,
+      command: [&quot;python&quot;, &quot;-m&quot;, &quot;app.services.migrations&quot;],
+      secrets: [{name: &quot;MIGRATION_DATABASE_URL&quot;, valueFrom: $secret}],
+      logConfiguration: {logDriver: &quot;awslogs&quot;, options: {
+        &quot;awslogs-group&quot;: $logs, &quot;awslogs-region&quot;: $region, &quot;awslogs-stream-prefix&quot;: &quot;release&quot;
+      }}
+    }]&#x27;)&quot; --query &#x27;taskDefinition.taskDefinitionArn&#x27; --output text)</code></pre></div></details><details><summary>Launch and gate on migration success</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>launch=$(aws ecs run-task --cluster &quot;$cluster&quot; --task-definition &quot;$task_definition&quot; \
+  --launch-type FARGATE --platform-version 1.4.0 \
+  --network-configuration &quot;awsvpcConfiguration={subnets=[$subnet],securityGroups=[$security_group],assignPublicIp=ENABLED}&quot;)
+if ! task=$(jq -er &#x27;.tasks[0].taskArn&#x27; &lt;&lt;&lt; &quot;$launch&quot;); then
+  jq -c &#x27;.failures&#x27; &lt;&lt;&lt; &quot;$launch&quot; &gt;&amp;2
+  exit 1
+fi
+aws ecs wait tasks-stopped --cluster &quot;$cluster&quot; --tasks &quot;$task&quot;
+exit_code=$(aws ecs describe-tasks --cluster &quot;$cluster&quot; --tasks &quot;$task&quot; \
+  --query &#x27;tasks[0].containers[0].exitCode&#x27; --output text)
+if [[ &quot;$exit_code&quot; != 0 ]]; then
+  echo &quot;Alembic failed. See $log_group, stream release/migration/${task##*/}.&quot; &gt;&amp;2
+  exit 1
+fi</code></pre></div></details><details><summary>Preserve count and deploy serving stack</summary><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>desired=$(aws ecs describe-services --cluster &quot;$cluster&quot; --services &quot;$service&quot; \
+  --query &#x27;services[0].desiredCount&#x27; --output text)
+aws cloudformation deploy --stack-name &quot;$service&quot; --template-file deploy/showcase/service.yaml \
+  --no-fail-on-empty-changeset --parameter-overrides \
+  &quot;Cluster=$cluster&quot; &quot;PublicSubnet=$subnet&quot; &quot;TaskSecurityGroup=$security_group&quot; \
+  &quot;Logs=$log_group&quot; &quot;ServingExecutionRole=$(output ServingExecutionRole)&quot; \
+  &quot;AppSecretArn=$(output AppSecretArn)&quot; &quot;TunnelSecretArn=$(output TunnelSecretArn)&quot; \
+  &quot;AppImage=$image&quot; \
+  &quot;BaseUrl=https://mcp.mohamedasifs.tech&quot; &quot;SupabaseProjectUrl=$SUPABASE_PROJECT_URL&quot; \
+  &quot;SupabasePublishableKey=$SUPABASE_PUBLISHABLE_KEY&quot; \
+  &quot;SupabaseJwtAlgorithm=${SUPABASE_JWT_ALGORITHM:-ES256}&quot; \
+  &quot;DesiredCount=${desired/None/0}&quot;
+</code></pre></div></details></section><section class="source-file"><h2>.env.example</h2><p>Names and placeholder values only. Local startup migrations default true; ECS overrides false. QUERY_TIMEOUT_SECONDS=5, MAX_QUERY_ROWS=500, MAX_RESULT_SIZE_MB=5 and MAX_CONCURRENT_QUERIES=10 are application defaults, not proof of live database limits.</p><div class="codebox"><button class="copy" type="button">Copy</button><pre><code>BASE_URL=https://mcp.example.com
+# Enable for the Docker demo only when running the app on loopback.
+LOCAL_POSTGRES_DEMO=false
+SUPABASE_PROJECT_URL=https://PROJECT.supabase.co
+SUPABASE_PUBLISHABLE_KEY=YOUR_PUBLIC_PUBLISHABLE_KEY
+SUPABASE_JWT_ALGORITHM=ES256
+# Owner URL for automatic Alembic upgrades (use a direct or session-pooler connection).
+# Set RUN_STARTUP_MIGRATIONS=false when upgrades run as a separate deployment task.
+RUN_STARTUP_MIGRATIONS=true
+MIGRATION_DATABASE_URL=postgresql+psycopg://postgres:PASSWORD@HOST:5432/postgres?sslmode=require
+SESSION_DATABASE_URL=postgresql+psycopg://mcp_backend:PASSWORD@HOST:5432/postgres?sslmode=require
+SESSION_ENCRYPTION_SECRET=REPLACE_WITH_RANDOM_SECRET_AT_LEAST_32_CHARACTERS
+MAX_QUERY_ROWS=500
+QUERY_TIMEOUT_SECONDS=5
+MAX_RESULT_SIZE_MB=5
+MAX_CONCURRENT_QUERIES=10
+</code></pre></div></section></article><article id="reference" class="page"><header><p class="eyebrow">Reference</p><h1>References & glossary</h1><p class="lead">Use the repository for project intent and official documentation for provider behavior.</p></header><h2>Official references</h2><ul><li><a href="https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/cfn-console-create-stack.html" target="_blank" rel="noreferrer">CloudFormation documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/getting-started-fargate.html" target="_blank" rel="noreferrer">ECS & Fargate documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/AmazonECR/latest/userguide/image-tag-mutability.html" target="_blank" rel="noreferrer">Amazon ECR documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task_execution_IAM_role.html" target="_blank" rel="noreferrer">IAM & GitHub OIDC documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/secretsmanager/latest/userguide/manage_update-secret-value.html" target="_blank" rel="noreferrer">Secrets Manager documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/Working-with-log-groups-and-streams.html" target="_blank" rel="noreferrer">CloudWatch Logs documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-task-networking.html" target="_blank" rel="noreferrer">VPC & networking documentation ↗</a></li><li><a href="https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html" target="_blank" rel="noreferrer">AWS Budgets documentation ↗</a></li><li><a href="https://developers.cloudflare.com/tunnel/get-started/" target="_blank" rel="noreferrer">Cloudflare Tunnel documentation ↗</a></li><li><a href="https://supabase.com/docs/guides/auth/oauth-server" target="_blank" rel="noreferrer">Supabase documentation ↗</a></li><li><a href="https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws" target="_blank" rel="noreferrer">GitHub Actions documentation ↗</a></li></ul><h2>Terms you will see</h2><div class="table-wrap"><table><thead><tr><th>Term</th><th>Plain meaning</th></tr></thead><tbody><tr><td>Region</td><td>The AWS geographic location; this project uses Mumbai.</td></tr><tr><td>Stack</td><td>CloudFormation’s tracked collection of resources.</td></tr><tr><td>Container image</td><td>Packaged application and runtime; not a running process.</td></tr><tr><td>Task definition / revision</td><td>A versioned recipe for containers, resources and settings.</td></tr><tr><td>Task / service</td><td>A running group of containers / the controller that maintains their count.</td></tr><tr><td>Sidecar</td><td>A companion container in the same task; here cloudflared.</td></tr><tr><td>OIDC</td><td>A way for GitHub’s identity token to request temporary AWS role credentials.</td></tr><tr><td>IAM execution role</td><td>Permissions used by ECS agents for image pulls, secret delivery and logs.</td></tr><tr><td>Migration</td><td>Versioned changes to database structure and grants.</td></tr><tr><td>Readiness</td><td>Whether the application can reach its required storage; stronger than a process-only health check.</td></tr><tr><td>Digest</td><td>Content identifier for an exact image.</td></tr><tr><td>Desired count</td><td>How many task copies ECS should maintain; zero means stopped.</td></tr></tbody></table></div><h2>Evidence inventory</h2><p>Inspected: Git log/status/diff; checked-in application, migrations, Docker and deployment files; CloudFormation stack metadata, outputs, events and deployed foundation template; IAM release-role inline policy; ECS service deployments/events and revision 2; ECR image tags/digests. Inspection date: December 11, 2026. No AWS resources were changed during inspection. No secret values were retrieved.</p><h2>Refresh this guide</h2><p>Run the builder to refresh allowlisted source excerpts. Manually re-check AWS evidence and dates before changing the snapshot. The builder does not contact AWS. See documents/README.md for build and local viewing instructions.</p></article><section id="search-results" class="results" hidden></section><footer class="page-footer">Local reference · no live AWS connection · source snapshots, not auto-updating configuration</footer></main><div id="toast" role="status" aria-live="polite"></div><script>
+const allPages=[...document.querySelectorAll('.page')];
+const search=document.querySelector('#search');
+const results=document.querySelector('#search-results');
+function route(){const id=location.hash.slice(1)||'overview';const target=allPages.find(x=>x.id===id)||allPages[0];allPages.forEach(x=>x.hidden=x!==target);results.hidden=true;search.value='';document.querySelector('#crumb').textContent=target.querySelector('h1').textContent;document.title=target.querySelector('h1').textContent+' · Secure Database';document.querySelectorAll('.sidebar a').forEach(a=>a.setAttribute('aria-current',a.hash==='#'+target.id?'page':'false'));document.querySelector('.sidebar').classList.remove('open');document.querySelector('.menu-toggle').setAttribute('aria-expanded','false');window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();
+document.querySelector('.skip').onclick=e=>{e.preventDefault();document.querySelector('main').focus()};
+document.querySelector('.sidebar').addEventListener('click',e=>{if(e.target.matches('a')&&e.target.hash===location.hash)route()});
+search.addEventListener('input',()=>{const q=search.value.trim().toLowerCase();if(!q){route();return}allPages.forEach(x=>x.hidden=true);results.hidden=false;results.replaceChildren();const title=document.createElement('h1');title.textContent='Search the guide';results.append(title);const matches=allPages.filter(x=>x.textContent.toLowerCase().includes(q));const count=document.createElement('p');count.textContent=matches.length+' matching sections';count.setAttribute('role','status');results.append(count);matches.forEach(x=>{const a=document.createElement('a');a.href='#'+x.id;const heading=document.createElement('strong');heading.textContent=x.querySelector('h1').textContent;const snippet=document.createElement('small');const text=x.textContent.replace(/\s+/g,' ');const i=text.toLowerCase().indexOf(q);snippet.textContent='…'+text.slice(Math.max(0,i-60),i+170)+'…';a.append(heading,snippet);a.addEventListener('click',()=>{if(location.hash==='#'+x.id)route()});results.append(a)})});
+const theme=document.querySelector('#theme');let mode='light';try{mode=localStorage.getItem('guide-theme')||'light'}catch{}function setTheme(){document.documentElement.dataset.mode=mode;theme.textContent=mode==='light'?'Dark':'Light';theme.setAttribute('aria-label','Switch to '+(mode==='light'?'dark':'light')+' theme');theme.setAttribute('aria-pressed',String(mode==='dark'))}setTheme();theme.onclick=()=>{mode=mode==='light'?'dark':'light';try{localStorage.setItem('guide-theme',mode)}catch{}setTheme()};
+document.querySelector('.menu-toggle').onclick=function(){const opened=document.querySelector('.sidebar').classList.toggle('open');this.setAttribute('aria-expanded',String(opened))};
+let toastTimer;function notify(text){const t=document.querySelector('#toast');t.textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.textContent='',2500)}
+document.querySelectorAll('.copy').forEach(button=>button.onclick=async()=>{const text=button.nextElementSibling.textContent;try{await navigator.clipboard.writeText(text);notify('Copied. Nothing was executed.')}catch{const range=document.createRange();range.selectNodeContents(button.nextElementSibling);const selection=getSelection();selection.removeAllRanges();selection.addRange(range);notify('Text selected. Press Ctrl+C to copy.')}});
+document.querySelector('.print-button').onclick=()=>window.print();
+let printDetails=[];addEventListener('beforeprint',()=>{printDetails=[...document.querySelectorAll('details')].filter(d=>!d.open);printDetails.forEach(d=>d.open=true)});addEventListener('afterprint',()=>{printDetails.forEach(d=>d.open=false)});
+addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';route();search.blur()}if(e.key==='/'&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){e.preventDefault();search.focus()}});
+</script></body></html>

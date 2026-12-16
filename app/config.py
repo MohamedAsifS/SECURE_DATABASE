@@ -35,6 +35,7 @@ class MigrationSettings(EnvironmentSettings):
 
 class Settings(EnvironmentSettings):
     base_url: HttpUrl
+    frontend_url: HttpUrl | None = None
     supabase_project_url: HttpUrl
     supabase_publishable_key: str
     supabase_jwt_algorithm: Literal["ES256", "RS256"] = "ES256"
@@ -47,6 +48,20 @@ class Settings(EnvironmentSettings):
     @property
     def local_postgres_enabled(self) -> bool:
         return self.local_postgres_demo and self.base_url.host in ("localhost", "127.0.0.1")
+
+    @field_validator("frontend_url")
+    @classmethod
+    def frontend_origin(cls, value: HttpUrl | None) -> HttpUrl | None:
+        if value is None:
+            return None
+        if value.path not in (None, "/") or any(
+            part is not None
+            for part in (value.username, value.password, value.query, value.fragment)
+        ):
+            raise ValueError("Use a frontend origin without a path, query, or credentials")
+        if value.scheme != "https" and value.host not in ("localhost", "127.0.0.1"):
+            raise ValueError("Use HTTPS for the frontend origin")
+        return value
 
     @field_validator("supabase_project_url")
     @classmethod

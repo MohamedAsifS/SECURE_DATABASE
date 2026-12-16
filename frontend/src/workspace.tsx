@@ -70,8 +70,7 @@ export function Workspace({ email, onSignedOut }: { email: string; onSignedOut: 
 
   function logout() {
     void perform(async () => {
-      const result = await auth?.signOut({ scope: 'local' })
-      if (result?.error) throw result.error
+      await auth.logout()
       onSignedOut()
     }, 'Could not sign out. Try again.')
   }
@@ -95,7 +94,7 @@ export function Workspace({ email, onSignedOut }: { email: string; onSignedOut: 
               <label>Database name<input name="database_name" defaultValue={connection?.database_name} maxLength={255} required /></label>
               <label>Read-only username<input name="username" defaultValue={connection?.username} maxLength={255} required /></label>
               <label>Database password<input name="password" type="password" autoComplete="off" maxLength={1024} required /></label>
-              <label>TLS<select name="ssl_mode" defaultValue={connection?.ssl_mode ?? 'require'}><option value="require">Require encryption</option><option value="verify-full">Verify certificate and hostname</option></select></label>
+              <label>TLS<select name="ssl_mode" defaultValue={connection?.ssl_mode === 'verify-full' ? 'verify-full' : 'require'}><option value="require">Require encryption</option><option value="verify-full">Verify certificate and hostname</option></select></label>
               <div className="actions"><button className="button primary" type="submit">{busy ? 'Saving…' : connection ? 'Save replacement' : 'Save connection'}</button>{editing && <button className="button subtle" type="button" onClick={() => setEditing(false)}>Cancel</button>}</div>
             </fieldset>
           </form>}

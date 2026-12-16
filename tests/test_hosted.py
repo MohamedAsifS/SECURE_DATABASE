@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 from app.config import Settings
+from app.services.browser_auth import BrowserSession
 from app.services.connections import ConnectionStore
 from app.services.database import DatabaseCredentials, build_postgres_engine
 from fastmcp.server.auth import AccessToken
@@ -59,7 +60,10 @@ class MemoryStore:
 
 
 @pytest.fixture
-def hosted(settings):
+def hosted(settings, request):
+    if frontend_url := getattr(request, "param", None):
+        config = settings.model_dump() | {"frontend_url": frontend_url}
+        settings = Settings(_env_file=None, **config)
     store = MemoryStore()
     app = create_app(settings, store)
     auth = app.state.services.auth
@@ -98,7 +102,7 @@ def test_browser_auth_isolation_validation_and_lifecycle(hosted):
     client, store = hosted
     assert client.get("/health").status_code == 200
     assert client.get("/ready").status_code == 200
-    assert client.get("/connect").status_code == 200
+    assert client.get("/connect").status_code == 404
     assert client.get("/api/connection").status_code == 401
     assert (
         client.get("/api/connection", headers={"Authorization": "Bearer expired"}).status_code
@@ -128,6 +132,44 @@ def test_mcp_mount_and_oauth_discovery(hosted):
     response = client.get("/.well-known/oauth-protected-resource/mcp")
     assert response.status_code == 200
     assert "test.supabase.co" in response.text
+
+
+def test_credentialed_cors_is_limited_to_browser_api(settings):
+    origin = "https://app.example.com"
+    configured = Settings(_env_file=None, **(settings.model_dump() | {"frontend_url": origin}))
+    with TestClient(create_app(configured, MemoryStore())) as client:
+        headers = {
+            "Origin": origin,
+            "Access-Control-Request-Method": "PUT",
+            "Access-Control-Request-Headers": "authorization,content-type",
+        }
+        response = client.options("/api/connection", headers=headers)
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == origin
+        assert response.headers["access-control-allow-credentials"] == "true"
+
+        response = client.options(
+            "/api/auth/refresh", headers=headers | {"Access-Control-Request-Method": "POST"}
+        )
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-credentials"] == "true"
+
+        response = client.get("/api/connection", headers={"Origin": origin})
+        assert response.status_code == 401
+        assert response.headers["access-control-allow-origin"] == origin
+
+        response = client.options(
+            "/api/connection", headers=headers | {"Origin": "https://other.example.com"}
+        )
+        assert response.status_code == 400
+        assert "access-control-allow-origin" not in response.headers
+        assert "access-control-allow-origin" not in client.options("/mcp", headers=headers).headers
+
+
+@pytest.mark.parametrize("origin", ["http://app.example.com", "https://app.example.com/connect"])
+def test_frontend_url_must_be_a_secure_origin(settings, origin):
+    with pytest.raises(ValueError, match="frontend_url"):
+        Settings(_env_file=None, **(settings.model_dump() | {"frontend_url": origin}))
 
 
 @pytest.mark.parametrize("ip", ["127.0.0.1", "10.0.0.1", "169.254.169.254", "::1", "192.168.1.1"])
@@ -207,7 +249,12 @@ def test_store_requires_postgres_and_tls(settings, url):
         Settings(_env_file=None, **(settings.model_dump() | {"session_database_url": url}))
 
 
-def test_authenticated_mcp_tools_and_setup_url(hosted):
+@pytest.mark.parametrize(
+    ("hosted", "expected"),
+    [(None, "https://mcp.example.com"), ("https://app.example.com", "https://app.example.com")],
+    indirect=["hosted"],
+)
+def test_authenticated_mcp_tools_and_setup_url(hosted, expected):
     import json
 
     client, _ = hosted
@@ -230,7 +277,7 @@ def test_authenticated_mcp_tools_and_setup_url(hosted):
     else:
         payload = response.json()
     assert not payload["result"].get("isError")
-    assert "https://mcp.example.com/connect" in json.dumps(payload)
+    assert f"{expected}/connect" in json.dumps(payload)
 
 
 @pytest.mark.parametrize("url", ["not-a-url-secret", "postgresql+psycopg://u:secret@host/db"])
@@ -298,18 +345,99 @@ def test_storage_startup_failure_is_actionable_and_closes_store(settings, caplog
     assert store.closed
 
 
-def test_browser_routes_keep_public_configuration_and_assets(hosted):
+@pytest.mark.parametrize("hosted", ["https://app.example.com"], indirect=True)
+def test_old_browser_routes_redirect_to_react(hosted):
     client, _ = hosted
-    assert client.get("/config").json() == {
-        "url": "https://test.supabase.co",
-        "key": "test-public-key",
-        "local_postgres_enabled": False,
-    }
-    for path in ("/", "/connect", "/oauth/consent"):
-        response = client.get(path)
-        assert response.status_code == 200
+    for path in ("/", "/connect", "/oauth/consent?authorization_id=auth-123"):
+        response = client.get(path, follow_redirects=False)
+        assert response.status_code == 307
+        assert response.headers["location"] == "https://app.example.com" + path
         assert response.headers["cache-control"] == "no-store"
-    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/app.js").status_code == 404
+
+
+def test_httponly_sessions_refresh_and_keep_recovery_separate(settings, monkeypatch):
+    origin = "https://app.example.com"
+    configured = Settings(_env_file=None, **(settings.model_dump() | {"frontend_url": origin}))
+    app = create_app(configured, MemoryStore())
+    auth = app.state.services.browser_auth
+    account = BrowserSession(
+        "00000000-0000-0000-0000-000000000001", "user@example.com", 100, "private-token"
+    )
+    account_id, recovery_id = "A" * 43, "B" * 43
+    sessions = {}
+    upstream = []
+
+    def request(method, path, body=None, access_token=None):
+        upstream.append((method, path, body, access_token))
+        if path.endswith("/consent"):
+            return {"redirect_url": "http://127.0.0.1:1234/callback?code=approved"}
+        if path.startswith("/oauth/authorizations/"):
+            return {"client": {"name": "Agent"}, "scope": "openid", "redirect_uri": "http://agent"}
+        return {"access_token": "private-token", "refresh_token": "private-refresh"}
+
+    def issue(result, purpose, previous_id):
+        session_id = account_id if purpose == "account" else recovery_id
+        sessions[(session_id, purpose)] = account
+        return session_id, account
+
+    def session(session_id, rejected_expiry=None):
+        current = sessions.get((session_id, "account"))
+        if current and rejected_expiry == current.expires_at:
+            current = BrowserSession(current.user_id, current.email, 200, "rotated-token")
+            sessions[(session_id, "account")] = current
+        return current
+
+    def revoke(session_id):
+        sessions.pop((session_id, "account"), None)
+
+    monkeypatch.setattr(auth, "request", request)
+    monkeypatch.setattr(auth, "issue", issue)
+    monkeypatch.setattr(auth, "session", session)
+    monkeypatch.setattr(auth, "revoke", revoke)
+
+    with TestClient(app, base_url="https://mcp.example.com") as client:
+        trusted = {"Origin": origin}
+        login = {"email": account.email, "password": "example-password"}
+        assert client.post("/api/auth/login", json=login).status_code == 403
+        assert upstream == []
+        response = client.post("/api/auth/login", json=login, headers=trusted)
+        assert response.status_code == 200
+        assert response.json() == account.public()
+        assert "private-token" not in response.text and "private-refresh" not in response.text
+        cookie = response.headers["set-cookie"].lower()
+        assert "__host-sdb_session=" in cookie and "httponly" in cookie and "secure" in cookie
+        assert "samesite=lax" in cookie and "domain=" not in cookie
+        assert response.headers["cache-control"] == "no-store"
+
+        assert client.get("/api/auth/session", headers=trusted).json() == account.public()
+        response = client.post("/api/auth/refresh", json={"rejected_expiry": 100}, headers=trusted)
+        assert response.json()["expires_at"] == 200
+        assert client.get("/api/connection", headers=trusted).status_code == 200
+        assert client.delete(
+            "/api/connection", headers={"Origin": "https://other.example.com"}
+        ).status_code == 403
+        assert client.post("/mcp", json={}, headers=trusted).status_code == 401
+
+        consent_path = "/api/auth/consent/auth-123"
+        assert client.get(consent_path, headers=trusted).json()["client_name"] == "Agent"
+        response = client.post(consent_path, json={"action": "approve"}, headers=trusted)
+        assert response.json()["redirect_url"].endswith("?code=approved")
+        assert upstream[-1][-1] == "rotated-token"
+        response = client.post(consent_path, json={"action": "deny"}, headers=trusted)
+        assert response.status_code == 200
+        assert upstream[-1][2] == {"action": "deny"}
+
+        response = client.post(
+            "/api/auth/verify", headers=trusted,
+            json={"email": account.email, "token": "01234567", "purpose": "recovery"},
+        )
+        assert response.json() == {"recovery": True}
+        assert "__Host-sdb_recovery=" in response.headers["set-cookie"]
+        response = client.post("/api/auth/logout", headers=trusted)
+        assert response.status_code == 204 and "Max-Age=0" in response.headers["set-cookie"]
+        assert client.get("/api/connection", headers=trusted).status_code == 401
+        assert client.get("/api/auth/session", headers=trusted).status_code == 401
 
 
 def test_startup_migrates_before_storage_check(monkeypatch, settings):

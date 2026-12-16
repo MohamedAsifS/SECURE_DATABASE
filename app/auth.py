@@ -54,7 +54,14 @@ async def api_user(request: Request):
     from app.dependencies import get_services
 
     services = get_services(request)
-    scheme, _, value = request.headers.get("authorization", "").partition(" ")
+    authorization = request.headers.get("authorization")
+    if authorization is None:
+        from app.api.browser_auth import allowed_browser_origin, cookie_id, current_session
+
+        if cookie_id(request, services):
+            allowed_browser_origin(request, services)
+        return (await current_session(request, services)).user_id
+    scheme, _, value = authorization.partition(" ")
     if scheme.lower() != "bearer" or not value:
         raise HTTPException(401, "Authentication required")
     try:
